@@ -1,0 +1,308 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  AI_HANDOFF_PROMPT,
+  ANDROID_REPO_NAME,
+  ANDROID_SOURCE_FILES,
+  ANDROID_VERSION_NAME,
+  ANDROID_ZIP_FILENAME,
+  GITHUB_WORKFLOW_PATH,
+  GITHUB_WORKFLOW_YAML,
+  getAndroidProjectZipEntries,
+} from './androidTemplateFiles';
+import { buildZipArchive } from './zipBuilder';
+
+test('Android project includes all required Gradle, Manifest, Kotlin, Layout, Drawable, and Workflow files', () => {
+  const entries = getAndroidProjectZipEntries();
+  const paths = new Set(entries.map((e) => e.path));
+
+  const requiredPaths = [
+    'settings.gradle.kts',
+    'build.gradle.kts',
+    'gradle.properties',
+    'app/build.gradle.kts',
+    'app/proguard-rules.pro',
+    'app/src/main/AndroidManifest.xml',
+    'app/src/main/java/com/ofoq/imagedownloader/AppStorage.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/HomeActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/BrowserActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/GalleryActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/FilesActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/HistoryActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/SettingsActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/KeyboardSetupActivity.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/KeyboardTapAccessibilityService.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/OfoqSmartBrain.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/PixivVisualAnalyzer.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/OpenRouterVisionAnalyzer.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/ImgBBUploader.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/TrainingDatasetStore.kt',
+    'app/src/main/java/com/ofoq/imagedownloader/TrainingLabActivity.kt',
+    'app/src/main/res/layout/activity_home.xml',
+    'app/src/main/res/layout/activity_browser.xml',
+    'app/src/main/res/layout/activity_gallery.xml',
+    'app/src/main/res/layout/activity_files.xml',
+    'app/src/main/res/layout/activity_history.xml',
+    'app/src/main/res/layout/activity_settings.xml',
+    'app/src/main/res/layout/item_gallery_image.xml',
+    'app/src/main/res/layout/item_history_row.xml',
+    'app/src/main/res/layout/item_bottom_tab.xml',
+    'app/src/main/res/layout/dialog_lightbox.xml',
+    'app/src/main/res/layout/dialog_keyword_search.xml',
+    'app/src/main/res/layout/dialog_gallery_filter.xml',
+    'app/src/main/res/layout/dialog_download_options.xml',
+    'app/src/main/res/layout/popup_gallery_menu.xml',
+    'app/src/main/res/layout/popup_ai_controls.xml',
+    'app/src/main/res/xml/ofoq_keyboard_accessibility_service.xml',
+    'app/src/main/res/drawable/ic_select_all_checks.xml',
+    'app/src/main/res/drawable/ic_layers_range.xml',
+    'app/src/main/res/drawable/ic_layout_staggered.xml',
+    'app/src/main/res/drawable/ic_layout_grid.xml',
+    'app/src/main/res/drawable/ic_column_size.xml',
+    'app/src/main/res/drawable/ic_report_bubble.xml',
+    'AI_PROMPT.md',
+    GITHUB_WORKFLOW_PATH,
+  ];
+
+  for (const required of requiredPaths) {
+    assert.equal(paths.has(required), true, `Missing required file: ${required}`);
+  }
+});
+
+test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exists in the bundle', () => {
+  const entries = getAndroidProjectZipEntries();
+  const drawableNames = new Set(
+    entries
+      .filter((e) => e.path.startsWith('app/src/main/res/drawable/'))
+      .map((e) => e.path.split('/').pop()!.replace(/\.xml$/, '')),
+  );
+  const layoutNames = new Set(
+    entries
+      .filter((e) => e.path.startsWith('app/src/main/res/layout/'))
+      .map((e) => e.path.split('/').pop()!.replace(/\.xml$/, '')),
+  );
+  const xmlConfigNames = new Set(
+    entries
+      .filter((e) => e.path.startsWith('app/src/main/res/xml/'))
+      .map((e) => e.path.split('/').pop()!.replace(/\.xml$/, '')),
+  );
+  const allXmlIds = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.path.endsWith('.xml')) continue;
+    for (const match of entry.content.matchAll(/android:id="@\+id\/([A-Za-z0-9_]+)"/g)) {
+      allXmlIds.add(match[1]);
+    }
+    for (const match of entry.content.matchAll(/@drawable\/([A-Za-z0-9_]+)/g)) {
+      assert.equal(
+        drawableNames.has(match[1]),
+        true,
+        `Missing @drawable/${match[1]} referenced in ${entry.path}`,
+      );
+    }
+    for (const match of entry.content.matchAll(/@xml\/([A-Za-z0-9_]+)/g)) {
+      assert.equal(
+        xmlConfigNames.has(match[1]),
+        true,
+        `Missing @xml/${match[1]} referenced in ${entry.path}`,
+      );
+    }
+  }
+
+  for (const entry of entries) {
+    if (!entry.path.endsWith('.kt')) continue;
+    for (const match of entry.content.matchAll(/(?<![A-Za-z0-9_.])R\.layout\.([A-Za-z0-9_]+)/g)) {
+      assert.equal(
+        layoutNames.has(match[1]),
+        true,
+        `Missing R.layout.${match[1]} in ${entry.path}`,
+      );
+    }
+    for (const match of entry.content.matchAll(/(?<![A-Za-z0-9_.])R\.id\.([A-Za-z0-9_]+)/g)) {
+      assert.equal(
+        allXmlIds.has(match[1]),
+        true,
+        `Missing R.id.${match[1]} in ${entry.path}`,
+      );
+    }
+    for (const match of entry.content.matchAll(/(?<![A-Za-z0-9_.])R\.drawable\.([A-Za-z0-9_]+)/g)) {
+      assert.equal(
+        drawableNames.has(match[1]),
+        true,
+        `Missing R.drawable.${match[1]} in ${entry.path}`,
+      );
+    }
+    assert.equal(
+      /\bundefined\b/.test(entry.content),
+      false,
+      `Found stray JS undefined in ${entry.path}`,
+    );
+  }
+});
+
+test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
+  assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
+  assert.equal(ANDROID_VERSION_NAME, '3.0.0');
+  assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.0\.0/);
+  assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
+  assert.match(GITHUB_WORKFLOW_YAML, /unzip -o OfoqSmart-Android\.zip/);
+  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-v3\.0\.0\.apk/);
+  assert.match(GITHUB_WORKFLOW_YAML, /gradle assembleDebug/);
+  assert.match(GITHUB_WORKFLOW_YAML, /app\/build\/outputs\/apk\/debug\/app-debug\.apk/);
+  assert.match(GITHUB_WORKFLOW_YAML, /workflow_dispatch/);
+});
+
+test('Android ZIP archive includes OfoqSmart v3.0.0 features, Smart Brain, Training Lab, and fixes', () => {
+  const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
+  assert.ok(buildGradle);
+  assert.match(buildGradle.code, /versionName = "3\.0\.0"/);
+  assert.match(buildGradle.code, /maxOf\(3000,/);
+
+  const home = ANDROID_SOURCE_FILES.find((f) => f.id === 'home-activity');
+  const browser = ANDROID_SOURCE_FILES.find((f) => f.id === 'main-activity');
+  const settings = ANDROID_SOURCE_FILES.find((f) => f.id === 'settings-activity');
+  const gallery = ANDROID_SOURCE_FILES.find((f) => f.id === 'gallery-activity');
+  const filesKt = ANDROID_SOURCE_FILES.find((f) => f.filename === 'FilesActivity.kt');
+  const appStorage = ANDROID_SOURCE_FILES.find((f) => f.id === 'app-storage');
+  const smartBrain = ANDROID_SOURCE_FILES.find((f) => f.filename === 'OfoqSmartBrain.kt');
+  const trainingLab = ANDROID_SOURCE_FILES.find((f) => f.filename === 'TrainingLabActivity.kt');
+  const imgbbUploader = ANDROID_SOURCE_FILES.find((f) => f.filename === 'ImgBBUploader.kt');
+  assert.ok(home && browser && settings && gallery && filesKt && appStorage && smartBrain && trainingLab && imgbbUploader);
+
+  assert.match(home.code, /cardFiles/);
+  assert.match(home.code, /cardDeep/);
+  assert.match(home.code, /cardSearch/);
+  assert.match(home.code, /cardFast/);
+  assert.match(home.code, /cardDownloadHistory/);
+
+  assert.match(browser.code, /OfoqBridge/);
+  assert.match(browser.code, /pximg\.net|pixiv\.net/);
+  assert.match(browser.code, /onShowFileChooser/);
+  assert.match(browser.code, /btnWebBack/);
+  assert.match(browser.code, /BrowserTabsStore/);
+  assert.match(browser.code, /rvBottomTabs/);
+  assert.match(browser.code, /btnNewTab/);
+  assert.match(browser.code, /btnTabGroups/);
+  assert.match(browser.code, /showTabGroupsManagerDialog/);
+  assert.match(browser.code, /btnTabClose/);
+  assert.match(browser.code, /onPageStarted/);
+  assert.match(browser.code, /isWebPageLoading/);
+  assert.match(browser.code, /scheduleAiCleanerAfterPageLoad/);
+  assert.match(browser.code, /seekPopupDeleteSpeed/);
+  assert.match(browser.code, /seekPopupPageSpeed/);
+  assert.match(browser.code, /startOnDemandScanAndOpenGallery/);
+  assert.match(browser.code, /addSrcsetUrls/);
+  assert.match(browser.code, /p\.urls\.regular/);
+  assert.match(browser.code, /p\.urls\.small/);
+  assert.match(browser.code, /tvAiSpeedQuick/);
+
+  // v2.43 ImgBB, Freeimage, and Smart Brain integration + baselineKeysSet fix
+  assert.match(browser.code, /fun showAutoTypingPixivFolderDialog/);
+  assert.match(browser.code, /fun onPixivPostExtracted/);
+  assert.match(browser.code, /fun onImgbbAlbumCreated/);
+  assert.match(browser.code, /fun onImgbbBatchProgress/);
+  assert.match(browser.code, /fun onImgbbBaselineCaptured/);
+  assert.match(browser.code, /fun onImgbbDirectAlbumCreated/);
+  assert.match(browser.code, /fun askSmartBrainDecision/);
+  assert.match(browser.code, /fun onFreeimageUploadStatus/);
+  assert.match(browser.code, /fun injectImgbbAutoCreateAlbumScript/);
+  assert.match(browser.code, /fun injectImgbbAutoUploadScript/);
+  assert.match(browser.code, /var baselineKeysSet = new Set\(baselineKeys\)/);
+  assert.match(browser.code, /pendingImgbbBatchUris/);
+  assert.match(browser.code, /pendingFreeimageBatchUris/);
+
+  assert.match(home.code, /TrainingLabActivity/);
+  assert.match(settings.code, /GET_SIGNING_CERTIFICATES/);
+  assert.match(settings.code, /SHA-256/);
+  assert.match(settings.code, /swDeepScan/);
+  assert.match(settings.code, /KeyboardSetupActivity/);
+  assert.match(settings.code, /btnOpenRouterApiKey/);
+
+  assert.match(gallery.code, /showDownloadDestinationDialog/);
+  assert.match(gallery.code, /btnRangeSelect/);
+  assert.match(gallery.code, /btnGalleryFilter/);
+  assert.match(gallery.code, /btnGalleryMore/);
+  assert.match(gallery.code, /dialog_gallery_filter/);
+  assert.match(gallery.code, /dialog_download_options/);
+  assert.match(gallery.code, /deepScanOverlay/);
+  assert.match(gallery.code, /tvGalleryDeepPct/);
+  assert.match(gallery.code, /loadBitmapWithMeta/);
+  assert.match(gallery.code, /sizeBytesMap/);
+  assert.match(gallery.code, /PopupWindow/);
+  assert.match(gallery.code, /StaggeredGridLayoutManager/);
+  assert.match(gallery.code, /popup_gallery_menu/);
+  assert.match(gallery.code, /applyCardThumbSizing/);
+  assert.match(gallery.code, /ic_layout_grid/);
+  assert.match(gallery.code, /swGalleryDedupe/);
+  assert.match(gallery.code, /swFilterDedupe/);
+  assert.match(gallery.code, /deduplicateUrls/);
+  assert.match(gallery.code, /showImgbbAlbumAndTitleDialog/);
+  assert.match(gallery.code, /showImgbbAlbumsManagerDialog/);
+  assert.match(gallery.code, /promptCreateImgbbAlbumDialog/);
+  assert.match(gallery.code, /loadSavedGalleryPrefs/);
+  assert.match(gallery.code, /saveImageToDownloadsWithUri/);
+  assert.doesNotMatch(
+    gallery.code,
+    /val saved = ImageNetworkHelper\.saveImageToDownloads\([^)]*\)[\s\S]{0,120}saved\.second/,
+  );
+
+  assert.match(appStorage.code, /fun loadBitmapWithMeta/);
+  assert.match(appStorage.code, /fullWidth/);
+  assert.match(appStorage.code, /object ImgbbAlbumsStore/);
+  assert.match(appStorage.code, /object FreeimageUploadStore/);
+  assert.match(appStorage.code, /fun findOrCreateAlbum/);
+  assert.match(appStorage.code, /fun filterNotYetUploadedUrls/);
+  assert.match(appStorage.code, /fun renameAlbum/);
+  assert.match(appStorage.code, /fun renameItemTitle/);
+  assert.match(appStorage.code, /object PixivFoldersStore/);
+  assert.match(appStorage.code, /fun extractEnglishOnlyTags/);
+  assert.match(appStorage.code, /fun isAiAutoFolderEnabled/);
+  assert.match(appStorage.code, /fun isAiAutoImgbbEnabled/);
+  assert.match(appStorage.code, /fun getImgbbProfileUrl/);
+  assert.match(appStorage.code, /fun saveTextFileToDownloads/);
+  assert.match(appStorage.code, /fun getGalleryPrefs/);
+  assert.match(appStorage.code, /fun saveGalleryPrefs/);
+  assert.match(appStorage.code, /KEY_GAL_STAGGERED/);
+  assert.match(appStorage.code, /KEY_GAL_SPAN_COLS/);
+
+  const browserXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_browser.xml');
+  const popupAiXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'popup_ai_controls.xml');
+  const filesXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_files.xml');
+  const history = ANDROID_SOURCE_FILES.find((f) => f.id === 'history-activity');
+  assert.ok(browserXml && popupAiXml && filesXml && history);
+  assert.match(browserXml.code, /llImgbbBatchProgress/);
+  assert.match(browserXml.code, /pbImgbbBatch/);
+  assert.match(browserXml.code, /btnImgbbBatchCancel/);
+  assert.match(popupAiXml.code, /btnPopupAiToggle/);
+  assert.match(popupAiXml.code, /btnPopupCreateFolderNow/);
+  assert.match(popupAiXml.code, /btnPopupOpenFiles/);
+  assert.match(popupAiXml.code, /btnPopupModeFolder/);
+  assert.match(popupAiXml.code, /btnPopupModeClean/);
+  assert.match(popupAiXml.code, /btnPopupAutoFolderToggle/);
+  assert.match(popupAiXml.code, /btnPopupAutoImgbbToggle/);
+  assert.match(filesXml.code, /etFilesSearch/);
+  assert.match(filesXml.code, /llFilesFilterChips/);
+  assert.match(filesXml.code, /btnCreateImgbbAlbum/);
+  assert.match(filesXml.code, /llFilesFoldersBar/);
+  assert.match(filesXml.code, /llFolderTagsPanel/);
+  assert.match(filesKt.code, /PixivFoldersStore/);
+  assert.match(filesKt.code, /etFilesSearch/);
+  assert.match(filesKt.code, /btnCreateImgbbAlbum/);
+  assert.match(history.code, /btnHistoryTabVisits/);
+  assert.match(history.code, /btnHistoryTabDownloads/);
+  assert.match(smartBrain.code, /fun decide\(/);
+  assert.match(trainingLab.code, /TrainingDatasetStore/);
+  assert.match(imgbbUploader.code, /fun uploadBytes/);
+
+  for (const file of ANDROID_SOURCE_FILES) {
+    if (!file.repoPath.startsWith('app/src/main/res/layout/')) continue;
+    assert.equal(
+      /<Button\b/.test(file.code),
+      false,
+      `Found raw <Button> in ${file.repoPath}; use androidx.appcompat.widget.AppCompatButton to avoid M3 lavender tint`,
+    );
+  }
+
+  const archive = buildZipArchive(getAndroidProjectZipEntries());
+  assert.ok(archive.byteLength > 20000);
+});

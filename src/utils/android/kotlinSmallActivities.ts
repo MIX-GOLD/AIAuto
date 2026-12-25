@@ -1,0 +1,744 @@
+import type { AndroidSourceFile } from '../androidTemplateFiles';
+
+export const ANDROID_SMALL_ACTIVITY_FILES: AndroidSourceFile[] = [
+  {
+    id: 'home-activity',
+    filename: 'HomeActivity.kt',
+    repoPath: 'app/src/main/java/com/ofoq/imagedownloader/HomeActivity.kt',
+    language: 'kotlin',
+    code: `package com.ofoq.imagedownloader
+
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.text.InputType
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageButton
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import java.net.URLEncoder
+
+class HomeActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        BrowserTabsStore.setResumeBrowserOnLaunch(this, false)
+        setContentView(R.layout.activity_home)
+
+        findViewById<ImageButton>(R.id.btnSettingsTop).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<ImageButton>(R.id.btnHistoryTop).setOnClickListener {
+            startActivity(Intent(this, HistoryActivity::class.java))
+        }
+        findViewById<ImageButton>(R.id.btnShareTop).setOnClickListener {
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "تطبيق أفق للصور — تصفح Pixiv وجوجل وحمّل الصور بسهولة")
+            }
+            startActivity(Intent.createChooser(shareIntent, "مشاركة التطبيق"))
+        }
+
+        findViewById<View>(R.id.cardFiles).setOnClickListener {
+            startActivity(Intent(this, FilesActivity::class.java))
+        }
+
+        findViewById<View>(R.id.cardDeep).setOnClickListener {
+            openBrowser(null, false)
+        }
+        findViewById<ImageButton>(R.id.btnDeepPaste).setOnClickListener {
+            val clip = readClipboardUrl()
+            if (clip != null) {
+                openBrowser(clip, false)
+            } else {
+                promptUrlDialog("متصفح متعمق", false)
+            }
+        }
+        findViewById<ImageButton>(R.id.btnDeepHelp).setOnClickListener {
+            showTip("متعمق", "يفتح متصفحاً كاملاً داخل التطبيق يدعم تسجيل الدخول في Pixiv وتصفح أي موقع مع زر التحميل الذكي لاكتشاف الصور.")
+        }
+
+        findViewById<View>(R.id.cardSearch).setOnClickListener {
+            showKeywordSearchDialog()
+        }
+        findViewById<ImageButton>(R.id.btnSearchHelp).setOnClickListener {
+            showTip("بحث", "بحث مباشر بالكلمة المفتاحية في صور Google أو Pixiv أو الويب مع التقاط تلقائي لصور النتائج.")
+        }
+
+        findViewById<View>(R.id.cardFast).setOnClickListener {
+            promptUrlDialog("استخراج سريع للصور", true)
+        }
+        findViewById<ImageButton>(R.id.btnFastPaste).setOnClickListener {
+            val clip = readClipboardUrl()
+            if (clip != null) {
+                openBrowser(clip, true)
+            } else {
+                promptUrlDialog("استخراج سريع للصور", true)
+            }
+        }
+        findViewById<ImageButton>(R.id.btnFastHelp).setOnClickListener {
+            showTip("سريع", "ألصق رابط أي صفحة أو عمل فني من Pixiv ليتم فحص الصور وفتح معرض الاختيار فوراً.")
+        }
+
+        findViewById<View>(R.id.cardDownloadHistory).setOnClickListener {
+            startActivity(Intent(this, HistoryActivity::class.java))
+        }
+
+        findViewById<View>(R.id.cardTrainingLab).setOnClickListener {
+            startActivity(Intent(this, TrainingLabActivity::class.java))
+        }
+
+        findViewById<Button>(R.id.btnQuickPixivHome).setOnClickListener {
+            openBrowser("https://www.pixiv.net/", false)
+        }
+        findViewById<Button>(R.id.btnQuickPixivDiscovery).setOnClickListener {
+            openBrowser("https://www.pixiv.net/discovery?mode=all", false)
+        }
+        findViewById<Button>(R.id.btnQuickPixivLogin).setOnClickListener {
+            openBrowser("https://accounts.pixiv.net/login", false)
+        }
+        findViewById<Button>(R.id.btnQuickGoogle).setOnClickListener {
+            openBrowser("https://www.google.com/", false)
+        }
+    }
+
+    private fun openBrowser(url: String?, autoOpenGallery: Boolean) {
+        val intent = Intent(this, BrowserActivity::class.java).apply {
+            if (!url.isNullOrBlank()) {
+                putExtra(BrowserActivity.EXTRA_INITIAL_URL, url)
+            }
+            putExtra(BrowserActivity.EXTRA_AUTO_GALLERY, autoOpenGallery)
+        }
+        startActivity(intent)
+    }
+
+    private fun readClipboardUrl(): String? {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val text = cm.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+        return if (text.startsWith("http://") || text.startsWith("https://")) text else null
+    }
+
+    private fun showKeywordSearchDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_keyword_search, null)
+        val etKeyword = dialogView.findViewById<EditText>(R.id.etSearchKeyword)
+        val btnGoogleImages = dialogView.findViewById<Button>(R.id.btnEngineGoogleImages)
+        val btnPixiv = dialogView.findViewById<Button>(R.id.btnEnginePixiv)
+        val btnGoogleWeb = dialogView.findViewById<Button>(R.id.btnEngineGoogleWeb)
+        val btnSubmit = dialogView.findViewById<Button>(R.id.btnSubmitKeywordSearch)
+
+        var selectedEngine = "google_images"
+        val engines = listOf(
+            "google_images" to btnGoogleImages,
+            "pixiv" to btnPixiv,
+            "google_web" to btnGoogleWeb
+        )
+
+        fun refreshEngineChips() {
+            engines.forEach { (id, btn) ->
+                val active = id == selectedEngine
+                btn.setBackgroundResource(if (active) R.drawable.bg_active_chip else R.drawable.bg_dark_chip)
+                btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#F4F4F5"))
+            }
+        }
+
+        engines.forEach { (id, btn) ->
+            btn.setOnClickListener {
+                selectedEngine = id
+                refreshEngineChips()
+            }
+        }
+        refreshEngineChips()
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .create()
+
+        fun launchSearch() {
+            val q = etKeyword.text.toString().trim()
+            val targetUrl = if (q.isEmpty()) {
+                when (selectedEngine) {
+                    "pixiv" -> "https://www.pixiv.net/"
+                    "google_web" -> "https://www.google.com/"
+                    else -> "https://www.google.com/imghp"
+                }
+            } else {
+                val enc = URLEncoder.encode(q, "UTF-8")
+                when (selectedEngine) {
+                    "pixiv" -> "https://www.pixiv.net/tags/$enc/artworks"
+                    "google_web" -> "https://www.google.com/search?q=$enc"
+                    else -> "https://www.google.com/search?tbm=isch&q=$enc"
+                }
+            }
+            dialog.dismiss()
+            openBrowser(targetUrl, false)
+        }
+
+        btnSubmit.setOnClickListener { launchSearch() }
+        etKeyword.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_GO) {
+                launchSearch()
+                true
+            } else {
+                false
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun promptUrlDialog(title: String, autoOpenGallery: Boolean) {
+        val input = EditText(this).apply {
+            hint = "https://www.pixiv.net/en/artworks/..."
+            inputType = InputType.TYPE_TEXT_VARIATION_URI
+            readClipboardUrl()?.let { setText(it) }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(input)
+            .setPositiveButton("فتح") { _, _ ->
+                val raw = input.text.toString().trim()
+                if (raw.isNotEmpty()) {
+                    val target = if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
+                    openBrowser(target, autoOpenGallery)
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun showTip(title: String, message: String) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("حسناً", null)
+            .show()
+    }
+}
+`,
+  },
+  {
+    id: 'history-activity',
+    filename: 'HistoryActivity.kt',
+    repoPath: 'app/src/main/java/com/ofoq/imagedownloader/HistoryActivity.kt',
+    language: 'kotlin',
+    code: `package com.ofoq.imagedownloader
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.ImageButton
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+
+class HistoryActivity : AppCompatActivity() {
+
+    private var activeTab = "visits"
+    private val visits = mutableListOf<BrowsingVisitEntry>()
+    private val downloads = mutableListOf<DownloadRecord>()
+    private lateinit var adapter: HistoryAdapter
+    private lateinit var tvEmpty: TextView
+    private lateinit var btnTabVisits: Button
+    private lateinit var btnTabDownloads: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_history)
+
+        findViewById<ImageButton>(R.id.btnHistoryBack).setOnClickListener { finish() }
+        tvEmpty = findViewById(R.id.tvHistoryEmpty)
+        btnTabVisits = findViewById(R.id.btnHistoryTabVisits)
+        btnTabDownloads = findViewById(R.id.btnHistoryTabDownloads)
+
+        visits.addAll(BrowsingHistoryStore.getAll(this))
+        downloads.addAll(DownloadHistoryStore.getAll(this))
+
+        val rv = findViewById<RecyclerView>(R.id.rvHistory)
+        rv.layoutManager = LinearLayoutManager(this)
+        adapter = HistoryAdapter()
+        rv.adapter = adapter
+
+        btnTabVisits.setOnClickListener {
+            activeTab = "visits"
+            refreshTabUi()
+        }
+        btnTabDownloads.setOnClickListener {
+            activeTab = "downloads"
+            refreshTabUi()
+        }
+
+        findViewById<ImageButton>(R.id.btnClearHistory).setOnClickListener {
+            val isVisits = activeTab == "visits"
+            if (isVisits && visits.isEmpty()) return@setOnClickListener
+            if (!isVisits && downloads.isEmpty()) return@setOnClickListener
+            AlertDialog.Builder(this)
+                .setTitle("مسح السجل")
+                .setMessage(if (isVisits) "هل تريد مسح سجل الزيارات بالكامل؟" else "هل تريد مسح سجل التنزيلات بالكامل؟")
+                .setPositiveButton("مسح") { _, _ ->
+                    if (isVisits) {
+                        BrowsingHistoryStore.clear(this)
+                        visits.clear()
+                    } else {
+                        DownloadHistoryStore.clear(this)
+                        downloads.clear()
+                    }
+                    refreshTabUi()
+                }
+                .setNegativeButton("إلغاء", null)
+                .show()
+        }
+
+        refreshTabUi()
+    }
+
+    private fun refreshTabUi() {
+        val isVisits = activeTab == "visits"
+        btnTabVisits.setBackgroundResource(if (isVisits) R.drawable.bg_active_chip else R.drawable.bg_dark_chip)
+        btnTabVisits.setTextColor(if (isVisits) Color.WHITE else Color.parseColor("#D4D4D8"))
+        btnTabDownloads.setBackgroundResource(if (!isVisits) R.drawable.bg_active_chip else R.drawable.bg_dark_chip)
+        btnTabDownloads.setTextColor(if (!isVisits) Color.WHITE else Color.parseColor("#D4D4D8"))
+        tvEmpty.text = if (isVisits) "لا توجد زيارات مسجلة بعد" else "لا يوجد سجل تنزيلات بعد"
+        tvEmpty.visibility = if ((isVisits && visits.isEmpty()) || (!isVisits && downloads.isEmpty())) View.VISIBLE else View.GONE
+        adapter.notifyDataSetChanged()
+    }
+
+    private inner class HistoryAdapter : RecyclerView.Adapter<HistoryViewHolder>() {
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): HistoryViewHolder {
+            val v = LayoutInflater.from(parent.context).inflate(R.layout.item_history_row, parent, false)
+            return HistoryViewHolder(v)
+        }
+
+        override fun getItemCount(): Int = if (activeTab == "visits") visits.size else downloads.size
+
+        override fun onBindViewHolder(holder: HistoryViewHolder, position: Int) {
+            if (activeTab == "visits") {
+                val visit = visits[position]
+                holder.tvTitle.text = visit.title
+                holder.tvUrl.text = visit.url
+                holder.tvMeta.text = "زيارة · \${visit.visitedAt}"
+                holder.itemView.setOnClickListener {
+                    if (visit.url.startsWith("http")) {
+                        val i = Intent(this@HistoryActivity, BrowserActivity::class.java)
+                        i.putExtra(BrowserActivity.EXTRA_INITIAL_URL, visit.url)
+                        startActivity(i)
+                    }
+                }
+            } else {
+                val rec = downloads[position]
+                holder.tvTitle.text = rec.title
+                holder.tvUrl.text = rec.pageUrl.ifBlank { rec.imageUrl }
+                holder.tvMeta.text = "\${rec.format} · \${rec.timestamp}"
+                holder.itemView.setOnClickListener {
+                    val target = rec.pageUrl.ifBlank { rec.imageUrl }
+                    if (target.startsWith("http")) {
+                        val i = Intent(this@HistoryActivity, BrowserActivity::class.java)
+                        i.putExtra(BrowserActivity.EXTRA_INITIAL_URL, target)
+                        startActivity(i)
+                    }
+                }
+            }
+        }
+    }
+
+    private class HistoryViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val tvTitle: TextView = view.findViewById(R.id.tvHistoryTitle)
+        val tvUrl: TextView = view.findViewById(R.id.tvHistoryUrl)
+        val tvMeta: TextView = view.findViewById(R.id.tvHistoryMeta)
+    }
+}
+`,
+  },
+  {
+    id: 'settings-activity',
+    filename: 'SettingsActivity.kt',
+    repoPath: 'app/src/main/java/com/ofoq/imagedownloader/SettingsActivity.kt',
+    language: 'kotlin',
+    code: `package com.ofoq.imagedownloader
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.text.InputType
+import android.webkit.CookieManager
+import android.webkit.WebStorage
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.MessageDigest
+
+class SettingsActivity : AppCompatActivity() {
+
+    private lateinit var btnPrefGoogle: Button
+    private lateinit var btnPrefImages: Button
+    private lateinit var btnPrefPixiv: Button
+    private lateinit var btnPrefFmtOrig: Button
+    private lateinit var btnPrefFmtJpg: Button
+    private lateinit var btnPrefFmtPng: Button
+    private lateinit var btnPrefFmtWebp: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+
+        findViewById<ImageButton>(R.id.btnSettingsBack).setOnClickListener { finish() }
+
+        findViewById<Button>(R.id.btnOpenRouterApiKey).setOnClickListener {
+            showOpenRouterKeyDialog()
+        }
+
+        findViewById<Button>(R.id.btnKeyboardSetup).setOnClickListener {
+            startActivity(Intent(this, KeyboardSetupActivity::class.java))
+        }
+
+        val swDeepScan = findViewById<SwitchCompat>(R.id.swDeepScan)
+        val swFullRes = findViewById<SwitchCompat>(R.id.swFullRes)
+        val swMinSize200 = findViewById<SwitchCompat>(R.id.swMinSize200)
+        val swAiAutoClean = findViewById<SwitchCompat>(R.id.swAiAutoClean)
+
+        swDeepScan.isChecked = AppSettingsStore.isDeepScanEnabled(this)
+        swFullRes.isChecked = AppSettingsStore.isPreferFullRes(this)
+        swMinSize200.isChecked = AppSettingsStore.isFilterMin200(this)
+        swAiAutoClean.isChecked = AppSettingsStore.isAiAutoCleanEnabled(this)
+
+        swDeepScan.setOnCheckedChangeListener { _, checked ->
+            AppSettingsStore.setDeepScanEnabled(this, checked)
+        }
+        swFullRes.setOnCheckedChangeListener { _, checked ->
+            AppSettingsStore.setPreferFullRes(this, checked)
+        }
+        swMinSize200.setOnCheckedChangeListener { _, checked ->
+            AppSettingsStore.setFilterMin200(this, checked)
+        }
+        swAiAutoClean.setOnCheckedChangeListener { _, checked ->
+            AppSettingsStore.setAiAutoCleanEnabled(this, checked)
+        }
+
+        btnPrefGoogle = findViewById(R.id.btnPrefGoogle)
+        btnPrefImages = findViewById(R.id.btnPrefImages)
+        btnPrefPixiv = findViewById(R.id.btnPrefPixiv)
+
+        btnPrefGoogle.setOnClickListener {
+            AppSettingsStore.setHomeMode(this, "google")
+            refreshModeButtons()
+        }
+        btnPrefImages.setOnClickListener {
+            AppSettingsStore.setHomeMode(this, "images")
+            refreshModeButtons()
+        }
+        btnPrefPixiv.setOnClickListener {
+            AppSettingsStore.setHomeMode(this, "pixiv")
+            refreshModeButtons()
+        }
+        refreshModeButtons()
+
+        btnPrefFmtOrig = findViewById(R.id.btnPrefFmtOrig)
+        btnPrefFmtJpg = findViewById(R.id.btnPrefFmtJpg)
+        btnPrefFmtPng = findViewById(R.id.btnPrefFmtPng)
+        btnPrefFmtWebp = findViewById(R.id.btnPrefFmtWebp)
+
+        btnPrefFmtOrig.setOnClickListener {
+            AppSettingsStore.setDefaultFormat(this, "original")
+            refreshFormatButtons()
+        }
+        btnPrefFmtJpg.setOnClickListener {
+            AppSettingsStore.setDefaultFormat(this, "jpeg")
+            refreshFormatButtons()
+        }
+        btnPrefFmtPng.setOnClickListener {
+            AppSettingsStore.setDefaultFormat(this, "png")
+            refreshFormatButtons()
+        }
+        btnPrefFmtWebp.setOnClickListener {
+            AppSettingsStore.setDefaultFormat(this, "webp")
+            refreshFormatButtons()
+        }
+        refreshFormatButtons()
+
+        findViewById<Button>(R.id.btnClearBrowserData).setOnClickListener {
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+            WebStorage.getInstance().deleteAllData()
+            Toast.makeText(this, "تم مسح الكوكيز وبيانات التصفح", Toast.LENGTH_SHORT).show()
+        }
+
+        val versionLine = "v\${BuildConfig.VERSION_NAME} (versionCode \${BuildConfig.VERSION_CODE}) · \${BuildConfig.BUILD_TYPE}"
+        val packageIdLine = "\${BuildConfig.APPLICATION_ID} (minSdk 24 / targetSdk 34)"
+        val signingSha256 = readSigningFingerprintSha256()
+        val historyCount = DownloadHistoryStore.getAll(this).size
+        val storageLine = "ofoq_prefs, ofoq_history ($historyCount سجل) · Downloads/OfoqImages"
+
+        findViewById<TextView>(R.id.tvDebugVersion).text = versionLine
+        findViewById<TextView>(R.id.tvDebugPackageId).text = packageIdLine
+        findViewById<TextView>(R.id.tvDebugSigningKey).text = signingSha256
+        findViewById<TextView>(R.id.tvDebugStorageInfo).text = storageLine
+
+        findViewById<Button>(R.id.btnCopyDebugInfo).setOnClickListener {
+            val report = listOf(
+                "App: أفق للصور",
+                "Version: $versionLine",
+                "Package ID: \${BuildConfig.APPLICATION_ID}",
+                "Signing SHA-256: $signingSha256",
+                "Storage: $storageLine"
+            ).joinToString("\\n")
+            copyToClipboard("Ofoq Debug Info", report)
+            Toast.makeText(this, "تم نسخ معلومات التصحيح ومفتاح التشغيل", Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<Button>(R.id.btnExportBackupJson).setOnClickListener {
+            val backupJson = buildBackupJsonString()
+            copyToClipboard("Ofoq Backup JSON", backupJson)
+            Toast.makeText(this, "تم نسخ سجل التنزيلات (JSON) للحافظة", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnImportBackupJson).setOnClickListener {
+            restoreBackupFromClipboard()
+        }
+    }
+
+    private fun showOpenRouterKeyDialog() {
+        val input = EditText(this).apply {
+            hint = "sk-or-v1-..."
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setText(OpenRouterKeyStore.get(this@SettingsActivity))
+            setSelection(text.length)
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 12, 48, 0)
+            addView(input, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(TextView(this@SettingsActivity).apply {
+                text = "المفتاح يُحفظ مشفرًا على هذا الجهاز فقط."
+                setTextColor(Color.LTGRAY)
+                textSize = 12f
+                setPadding(0, 12, 0, 0)
+            })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("مفتاح OpenRouter")
+            .setView(container)
+            .setPositiveButton("حفظ") { _, _ ->
+                val key = input.text.toString().trim()
+                if (key.startsWith("sk-or-") && key.length > 20) {
+                    OpenRouterKeyStore.save(this, key)
+                    Toast.makeText(this, "تم حفظ المفتاح بشكل مشفر", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "المفتاح غير مكتمل", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNeutralButton("حذف المفتاح") { _, _ ->
+                OpenRouterKeyStore.clear(this)
+                Toast.makeText(this, "تم حذف المفتاح من هذا الهاتف", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun refreshModeButtons() {
+        val mode = AppSettingsStore.getHomeMode(this)
+        listOf("google" to btnPrefGoogle, "images" to btnPrefImages, "pixiv" to btnPrefPixiv).forEach { (id, btn) ->
+            val active = id == mode
+            btn.setBackgroundResource(if (active) R.drawable.bg_active_chip else R.drawable.bg_dark_chip)
+            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#F4F4F5"))
+        }
+    }
+
+    private fun refreshFormatButtons() {
+        val fmt = AppSettingsStore.getDefaultFormat(this)
+        listOf(
+            "original" to btnPrefFmtOrig,
+            "jpeg" to btnPrefFmtJpg,
+            "png" to btnPrefFmtPng,
+            "webp" to btnPrefFmtWebp
+        ).forEach { (id, btn) ->
+            val active = id == fmt
+            btn.setBackgroundResource(if (active) R.drawable.bg_active_chip else R.drawable.bg_dark_chip)
+            btn.setTextColor(if (active) Color.WHITE else Color.parseColor("#F4F4F5"))
+        }
+    }
+
+    private fun readSigningFingerprintSha256(): String {
+        return try {
+            val certBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = packageManager.getPackageInfo(
+                    packageName,
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                )
+                info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+            } else {
+                @Suppress("DEPRECATION")
+                val info = packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+                @Suppress("DEPRECATION")
+                info.signatures?.firstOrNull()?.toByteArray()
+            }
+            if (certBytes == null) {
+                "غير متاح"
+            } else {
+                val digest = MessageDigest.getInstance("SHA-256").digest(certBytes)
+                digest.joinToString(":") { "%02X".format(it) }
+            }
+        } catch (_: Exception) {
+            "تعذر قراءة بصمة التوقيع"
+        }
+    }
+
+    private fun buildBackupJsonString(): String {
+        val arr = JSONArray()
+        for (item in DownloadHistoryStore.getAll(this)) {
+            arr.put(JSONObject().apply {
+                put("title", item.title)
+                put("imageUrl", item.imageUrl)
+                put("pageUrl", item.pageUrl)
+                put("format", item.format)
+                put("timestamp", item.timestamp)
+            })
+        }
+        val visits = JSONArray()
+        for (visit in BrowsingHistoryStore.getAll(this)) {
+            visits.put(JSONObject().apply {
+                put("title", visit.title)
+                put("url", visit.url)
+                put("visitedAt", visit.visitedAt)
+            })
+        }
+        return JSONObject().apply {
+            put("appId", BuildConfig.APPLICATION_ID)
+            put("versionName", BuildConfig.VERSION_NAME)
+            put("versionCode", BuildConfig.VERSION_CODE)
+            put("homeMode", AppSettingsStore.getHomeMode(this@SettingsActivity))
+            put("defaultFormat", AppSettingsStore.getDefaultFormat(this@SettingsActivity))
+            put("deepScanEnabled", AppSettingsStore.isDeepScanEnabled(this@SettingsActivity))
+            put("preferFullRes", AppSettingsStore.isPreferFullRes(this@SettingsActivity))
+            put("filterMin200", AppSettingsStore.isFilterMin200(this@SettingsActivity))
+            put("aiAutoCleanEnabled", AppSettingsStore.isAiAutoCleanEnabled(this@SettingsActivity))
+            put("aiPageDirection", AppSettingsStore.getAiPageDirection(this@SettingsActivity))
+            put("aiDeleteSpeed", AppSettingsStore.getAiDeleteSpeed(this@SettingsActivity))
+            put("aiPageSpeed", AppSettingsStore.getAiPageSpeed(this@SettingsActivity))
+            put("history", arr)
+            put("visits", visits)
+        }.toString(2)
+    }
+
+    private fun restoreBackupFromClipboard() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val raw = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        if (raw.isBlank()) {
+            Toast.makeText(this, "لا يوجد JSON في الحافظة", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val backup = try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            Toast.makeText(this, "صيغة النسخة الاحتياطية غير صحيحة", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (backup.optString("appId") != BuildConfig.APPLICATION_ID) {
+            Toast.makeText(this, "هذه النسخة ليست لتطبيق أفق للصور", Toast.LENGTH_LONG).show()
+            return
+        }
+        val history = backup.optJSONArray("history")
+        if (history == null) {
+            Toast.makeText(this, "لا يحتوي الملف على سجل قابل للاستعادة", Toast.LENGTH_LONG).show()
+            return
+        }
+        val records = (0 until history.length()).mapNotNull { index ->
+            val item = history.optJSONObject(index) ?: return@mapNotNull null
+            DownloadRecord(
+                title = item.optString("title", "صورة"),
+                imageUrl = item.optString("imageUrl", ""),
+                pageUrl = item.optString("pageUrl", ""),
+                format = item.optString("format", "original"),
+                timestamp = item.optString("timestamp", "")
+            )
+        }
+        val visitsArray = backup.optJSONArray("visits")
+        val visits = visitsArray?.let { array ->
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val url = item.optString("url", "").trim()
+                if (!url.startsWith("http://") && !url.startsWith("https://")) return@mapNotNull null
+                BrowsingVisitEntry(
+                    title = item.optString("title", url),
+                    url = url,
+                    visitedAt = item.optString("visitedAt", "")
+                )
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("استعادة النسخة الاحتياطية")
+            .setMessage("سيتم استبدال سجلات التنزيلات والزيارات والإعدادات ببيانات النسخة (\${records.size} تنزيل، \${visits?.size ?: 0} زيارة).")
+            .setPositiveButton("استعادة") { _, _ ->
+                val homeMode = backup.optString("homeMode")
+                if (homeMode in setOf("google", "images", "pixiv")) {
+                    AppSettingsStore.setHomeMode(this, homeMode)
+                }
+                val defaultFormat = backup.optString("defaultFormat")
+                if (defaultFormat in setOf("original", "jpeg", "png", "webp")) {
+                    AppSettingsStore.setDefaultFormat(this, defaultFormat)
+                }
+                if (backup.has("deepScanEnabled")) {
+                    AppSettingsStore.setDeepScanEnabled(this, backup.optBoolean("deepScanEnabled"))
+                }
+                if (backup.has("preferFullRes")) {
+                    AppSettingsStore.setPreferFullRes(this, backup.optBoolean("preferFullRes"))
+                }
+                if (backup.has("filterMin200")) {
+                    AppSettingsStore.setFilterMin200(this, backup.optBoolean("filterMin200"))
+                }
+                if (backup.has("aiAutoCleanEnabled")) {
+                    AppSettingsStore.setAiAutoCleanEnabled(this, backup.optBoolean("aiAutoCleanEnabled"))
+                }
+                if (backup.has("aiPageDirection")) {
+                    AppSettingsStore.setAiPageDirection(this, backup.optString("aiPageDirection"))
+                }
+                if (backup.has("aiDeleteSpeed")) {
+                    AppSettingsStore.setAiDeleteSpeed(this, backup.optString("aiDeleteSpeed"))
+                }
+                if (backup.has("aiPageSpeed")) {
+                    AppSettingsStore.setAiPageSpeed(this, backup.optString("aiPageSpeed"))
+                }
+                DownloadHistoryStore.replaceAll(this, records)
+                if (visits != null) BrowsingHistoryStore.replaceAll(this, visits)
+                Toast.makeText(this, "تمت استعادة السجل والإعدادات", Toast.LENGTH_LONG).show()
+                recreate()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun copyToClipboard(label: String, text: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+    }
+}
+`,
+  },
+];

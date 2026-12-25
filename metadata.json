@@ -1,0 +1,6 @@
+{
+  "name": "أفق للصور — منصة تحميل ومشاركة الصور",
+  "description": "افتح جوجل داخل الموقع مع زر عائم لتحميل الصور مباشرة بصيغ وأحجام متعددة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
