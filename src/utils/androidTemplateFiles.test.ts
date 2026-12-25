@@ -160,6 +160,20 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.match(GITHUB_WORKFLOW_YAML, /GITHUB_STEP_SUMMARY/);
   assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-APK/);
   assert.match(GITHUB_WORKFLOW_YAML, /workflow_dispatch/);
+  assert.equal(
+    GITHUB_WORKFLOW_YAML.includes('ANDROID_VERSION_NAME'),
+    false,
+    'Emitted workflow YAML must interpolate ANDROID_VERSION_NAME rather than leaving it literal',
+  );
+  for (const line of GITHUB_WORKFLOW_YAML.split('\n')) {
+    assert.equal(
+      /echo\s+"[^"]*`[^"]*"/.test(line),
+      false,
+      `Found unescaped backtick inside double-quoted Bash echo (command substitution bug): ${line}`,
+    );
+  }
+  assert.match(GITHUB_WORKFLOW_YAML, /printf -- '- \*\*Artifact:\*\* `OfoqSmart-APK`\\n'/);
+  assert.match(GITHUB_WORKFLOW_YAML, /printf -- '- \*\*File:\*\* `OfoqSmart-v3\.0\.0\.apk` \(%s\)\\n'/);
 
   const entries = getAndroidProjectZipEntries();
   const seenPaths = new Set<string>();

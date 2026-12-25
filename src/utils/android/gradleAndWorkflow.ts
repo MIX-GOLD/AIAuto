@@ -164,18 +164,22 @@ jobs:
           cp "$APK_SRC" "$APK_VER"
           APK_SIZE=$(du -h "$APK_VER" | awk '{print $1}')
           APK_SHA=$(sha256sum "$APK_VER" | awk '{print $1}')
-          echo "### OfoqSmart APK Build Succeeded" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Artifact:** \`OfoqSmart-APK\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **File:** \`OfoqSmart-v${ANDROID_VERSION_NAME}.apk\` ($APK_SIZE)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Package:** \`com.ofoq.imagedownloader\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Version:** \`${ANDROID_VERSION_NAME}\` (run #\`\${GITHUB_RUN_NUMBER}\`)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **SHA-256:** \`$APK_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### OfoqSmart APK Build Succeeded"
+            printf -- '- **Artifact:** \`OfoqSmart-APK\`\\n'
+            printf -- '- **File:** \`OfoqSmart-v${ANDROID_VERSION_NAME}.apk\` (%s)\\n' "$APK_SIZE"
+            printf -- '- **Package:** \`com.ofoq.imagedownloader\`\\n'
+            printf -- '- **Version:** \`${ANDROID_VERSION_NAME}\` (run #\`%s\`)\\n' "\${GITHUB_RUN_NUMBER:-local}"
+            printf -- '- **SHA-256:** \`%s\`\\n' "$APK_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
           AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 2>/dev/null | sort -V | tail -n1 || true)
           if [ -n "$AAPT2" ]; then
             BADGING=$("$AAPT2" dump badging "$APK_VER" | head -n 3 || true)
-            echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
-            echo "$BADGING" >> "$GITHUB_STEP_SUMMARY"
-            echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+            {
+              printf -- '\`\`\`\\n'
+              printf -- '%s\\n' "$BADGING"
+              printf -- '\`\`\`\\n'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload APK artifact
