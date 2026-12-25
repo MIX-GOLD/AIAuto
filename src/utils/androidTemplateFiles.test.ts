@@ -60,6 +60,11 @@ test('Android project includes all required Gradle, Manifest, Kotlin, Layout, Dr
     'app/src/main/res/drawable/ic_layout_grid.xml',
     'app/src/main/res/drawable/ic_column_size.xml',
     'app/src/main/res/drawable/ic_report_bubble.xml',
+    'app/src/main/res/values/strings.xml',
+    'app/src/main/res/values/colors.xml',
+    'app/src/main/res/values/themes.xml',
+    'app/src/main/res/xml/file_paths.xml',
+    'README.md',
     'AI_PROMPT.md',
     GITHUB_WORKFLOW_PATH,
   ];
@@ -144,19 +149,35 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(ANDROID_VERSION_NAME, '3.0.0');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
   assert.match(AI_HANDOFF_PROMPT, /3\.0\.0/);
+  assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: read/);
+  assert.match(GITHUB_WORKFLOW_YAML, /pull_request:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
   assert.match(GITHUB_WORKFLOW_YAML, /unzip -o OfoqSmart-Android\.zip/);
   assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-v3\.0\.0\.apk/);
-  assert.match(GITHUB_WORKFLOW_YAML, /gradle assembleDebug/);
+  assert.match(GITHUB_WORKFLOW_YAML, /gradle assembleDebug --no-daemon --stacktrace/);
   assert.match(GITHUB_WORKFLOW_YAML, /app\/build\/outputs\/apk\/debug\/app-debug\.apk/);
+  assert.match(GITHUB_WORKFLOW_YAML, /if-no-files-found: error/);
+  assert.match(GITHUB_WORKFLOW_YAML, /GITHUB_STEP_SUMMARY/);
   assert.match(GITHUB_WORKFLOW_YAML, /workflow_dispatch/);
 });
 
 test('Android ZIP archive includes OfoqSmart v3.0.0 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
-  assert.ok(buildGradle);
+  const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
+  const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
+  const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
+  assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /versionName = "3\.0\.0"/);
   assert.match(buildGradle.code, /maxOf\(3000,/);
+  assert.match(buildGradle.code, /GradleException/);
+  assert.match(manifest.code, /android:label="@string\/app_name"/);
+  assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
+  assert.match(manifest.code, /android:roundIcon="@drawable\/ic_launcher"/);
+  assert.match(manifest.code, /androidx\.core\.content\.FileProvider/);
+  assert.match(manifest.code, /\$\{applicationId\}\.fileprovider/);
+  assert.match(proguard.code, /JavascriptInterface/);
+  assert.match(proguard.code, /com\.google\.mlkit/);
+  assert.match(readme.code, /does NOT read or register/);
 
   const home = ANDROID_SOURCE_FILES.find((f) => f.id === 'home-activity');
   const browser = ANDROID_SOURCE_FILES.find((f) => f.id === 'main-activity');

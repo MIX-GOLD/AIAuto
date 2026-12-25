@@ -35,6 +35,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.io.File
@@ -493,7 +494,14 @@ class FilesActivity : AppCompatActivity() {
             )
             dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".zip", true) && !it.name.endsWith(".txt", true) }
                 ?.sortedByDescending { it.lastModified() }
-                ?.forEach { localUris.add(Uri.fromFile(it)) }
+                ?.forEach { file ->
+                    val contentUri = try {
+                        FileProvider.getUriForFile(this, "\${packageName}.fileprovider", file)
+                    } catch (_: Exception) {
+                        Uri.fromFile(file)
+                    }
+                    localUris.add(contentUri)
+                }
         }
     }
 

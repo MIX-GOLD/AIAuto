@@ -460,7 +460,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                     الذي نزلته الآن ثم اضغط <strong className="text-white">Commit changes</strong>.
                   </li>
                   <li>
-                    اضغط <strong className="text-white">Add file</strong> ←{' '}
+                    <strong className="text-amber-300">خطوة مهمة جداً لأول مرة:</strong> لن يقرأ GitHub ملف البناء طالما بقي مضغوطاً داخل الـ ZIP، لذلك اضغط <strong className="text-white">Add file</strong> ←{' '}
                     <strong className="text-white">Create new file</strong>، واكتب في خانة اسم الملف:{' '}
                     <span
                       dir="ltr"
@@ -469,7 +469,7 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                       {GITHUB_WORKFLOW_PATH}
                     </span>{' '}
                     ثم الصق <strong className="text-white">كود البناء التلقائي</strong> واضغط{' '}
-                    <strong className="text-white">Commit changes</strong>.
+                    <strong className="text-white">Commit changes</strong> (أو ارفع ملفات المشروع بعد فك الضغط مباشرةً).
                   </li>
                   <li>
                     افتح تبويب <strong className="text-white">Actions</strong> داخل مستودعك، وبعد

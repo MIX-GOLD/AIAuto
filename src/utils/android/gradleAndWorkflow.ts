@@ -58,8 +58,11 @@ on:
   push:
     branches: [ main, master ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-apk:
@@ -70,17 +73,31 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unpack OfoqSmart-Android.zip if present
+        shell: bash
         run: |
+          set -euo pipefail
           if [ -f "OfoqSmart-Android.zip" ] && [ ! -f "settings.gradle.kts" ]; then
+            echo "Extracting OfoqSmart-Android.zip..."
             unzip -o OfoqSmart-Android.zip
           fi
-
-      - name: Ensure Android SDK license accepted
-        run: |
-          if [ -n "$ANDROID_HOME" ]; then
-            mkdir -p "$ANDROID_HOME/licenses"
-            grep -q "24333f8a63b6825ea9c5514f83c2829b004d1fee" "$ANDROID_HOME/licenses/android-sdk-license" 2>/dev/null || printf "\\n24333f8a63b6825ea9c5514f83c2829b004d1fee\\n" >> "$ANDROID_HOME/licenses/android-sdk-license"
+          if [ ! -f "settings.gradle.kts" ] || [ ! -f "app/build.gradle.kts" ]; then
+            echo "::error::Missing Gradle project files (settings.gradle.kts / app/build.gradle.kts). Upload OfoqSmart-Android.zip or extract the project files to the repository root."
+            exit 1
           fi
+
+      - name: Verify Android SDK and accept licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_DIR="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then
+            echo "::error::Android SDK directory not found in ANDROID_HOME or ANDROID_SDK_ROOT."
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_DIR/licenses"
+          grep -q "24333f8a63b6825ea9c5514f83c2829b004d1fee" "$SDK_DIR/licenses/android-sdk-license" 2>/dev/null || printf "\\n24333f8a63b6825ea9c5514f83c2829b004d1fee\\n" >> "$SDK_DIR/licenses/android-sdk-license"
+          echo "Using Android SDK: $SDK_DIR"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -97,11 +114,26 @@ jobs:
         shell: bash
         env:
           OFOQ_KEYSTORE_BASE64: \${{ secrets.OFOQ_KEYSTORE_BASE64 }}
+          OFOQ_KEYSTORE_PASSWORD: \${{ secrets.OFOQ_KEYSTORE_PASSWORD }}
+          OFOQ_KEY_ALIAS: \${{ secrets.OFOQ_KEY_ALIAS }}
+          OFOQ_KEY_PASSWORD: \${{ secrets.OFOQ_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           if [ -n "$OFOQ_KEYSTORE_BASE64" ]; then
+            if [ -z "$OFOQ_KEYSTORE_PASSWORD" ] || [ -z "$OFOQ_KEY_ALIAS" ] || [ -z "$OFOQ_KEY_PASSWORD" ]; then
+              echo "::error::OFOQ_KEYSTORE_BASE64 is set, but one or more signing secrets (OFOQ_KEYSTORE_PASSWORD, OFOQ_KEY_ALIAS, OFOQ_KEY_PASSWORD) are missing."
+              exit 1
+            fi
             mkdir -p "$HOME/.android"
             echo "$OFOQ_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/ofoq-stable.jks"
+            if [ ! -s "$HOME/.android/ofoq-stable.jks" ]; then
+              echo "::error::Decoded keystore file is empty. Check OFOQ_KEYSTORE_BASE64."
+              exit 1
+            fi
             echo "OFOQ_KEYSTORE_PATH=$HOME/.android/ofoq-stable.jks" >> "$GITHUB_ENV"
+            echo "Configured stable signing keystore."
+          else
+            echo "No OFOQ_KEYSTORE_BASE64 secret set; using cached debug keystore."
           fi
 
       - name: Cache Android Debug Keystore for Consistent Updates
@@ -116,19 +148,91 @@ jobs:
           OFOQ_KEYSTORE_PASSWORD: \${{ secrets.OFOQ_KEYSTORE_PASSWORD }}
           OFOQ_KEY_ALIAS: \${{ secrets.OFOQ_KEY_ALIAS }}
           OFOQ_KEY_PASSWORD: \${{ secrets.OFOQ_KEY_PASSWORD }}
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Export Versioned APK Copy
+      - name: Verify APK and export versioned copy
+        id: verify_apk
+        shell: bash
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/OfoqSmart-v3.0.0.apk
+          set -euo pipefail
+          APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          APK_VER="app/build/outputs/apk/debug/OfoqSmart-v${ANDROID_VERSION_NAME}.apk"
+          if [ ! -s "$APK_SRC" ]; then
+            echo "::error::Expected APK not found or empty at $APK_SRC"
+            exit 1
+          fi
+          cp "$APK_SRC" "$APK_VER"
+          APK_SIZE=$(du -h "$APK_VER" | awk '{print $1}')
+          APK_SHA=$(sha256sum "$APK_VER" | awk '{print $1}')
+          echo "### OfoqSmart APK Build Succeeded" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Artifact:** \`OfoqSmart-APK\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **File:** \`OfoqSmart-v${ANDROID_VERSION_NAME}.apk\` ($APK_SIZE)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Package:** \`com.ofoq.imagedownloader\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Version:** \`${ANDROID_VERSION_NAME}\` (run #\`\${GITHUB_RUN_NUMBER}\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **SHA-256:** \`$APK_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$AAPT2" ]; then
+            BADGING=$("$AAPT2" dump badging "$APK_VER" | head -n 3 || true)
+            echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "$BADGING" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`\`\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: OfoqSmart-APK
+          if-no-files-found: error
           path: |
             app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/OfoqSmart-v3.0.0.apk
+            app/build/outputs/apk/debug/OfoqSmart-v${ANDROID_VERSION_NAME}.apk
+
+      - name: Report build failure summary
+        if: failure()
+        shell: bash
+        run: |
+          echo "### OfoqSmart APK Build Failed" >> "$GITHUB_STEP_SUMMARY"
+          echo "Check the **Build Debug APK** or **Verify** step logs above for the exact Gradle/Kotlin/SDK error." >> "$GITHUB_STEP_SUMMARY"
+`;
+
+export const ANDROID_README_MD = `# OfoqSmart Android (أفق الذكي) — v${ANDROID_VERSION_NAME}
+
+Independent Android project exported from **AIAuto** for building the **OfoqSmart** APK automatically using **GitHub Actions** (free).
+
+## Identity & Baseline
+- **App Name:** أفق للصور / OfoqSmart
+- **Suggested GitHub Repo:** \`${ANDROID_REPO_NAME}\`
+- **Package ID / Namespace:** \`com.ofoq.imagedownloader\`
+- **Version:** \`${ANDROID_VERSION_NAME}\` (\`versionCode = maxOf(${ANDROID_VERSION_CODE_BASE}, 2990 + GITHUB_RUN_NUMBER)\`)
+- **SDK:** \`minSdk 24\` / \`targetSdk 34\` / \`compileSdk 34\`
+- **Toolchain:** JDK 17, Gradle 8.7, Android Gradle Plugin 8.5.2, Kotlin 1.9.24
+
+## First-Time GitHub Actions Setup (Important)
+GitHub Actions **does NOT read or register** \`.github/workflows/build-apk.yml\` while it remains compressed inside \`${ANDROID_ZIP_FILENAME}\`.
+
+Choose **one** of these two methods:
+
+### Method A — Easiest from Phone Browser
+1. Create a new GitHub repository named \`${ANDROID_REPO_NAME}\`.
+2. Upload \`${ANDROID_ZIP_FILENAME}\` to the repository root and click **Commit changes**.
+3. Click **Add file → Create new file**, enter the path \`.github/workflows/build-apk.yml\`, paste the workflow YAML from this project (or copy it from the app's APK tab), and click **Commit changes**.
+4. Open the **Actions** tab → wait ~2 minutes for **Build OfoqSmart APK** to finish → download the **OfoqSmart-APK** artifact containing \`OfoqSmart-v${ANDROID_VERSION_NAME}.apk\`.
+
+### Method B — Upload Extracted Folders
+1. Extract \`${ANDROID_ZIP_FILENAME}\` on your computer or phone.
+2. Push/upload all extracted files and folders — making sure \`.github/workflows/build-apk.yml\` is present at the repository root — to \`${ANDROID_REPO_NAME}\`.
+3. Open the **Actions** tab and download **OfoqSmart-APK** when finished.
+
+## Signing Strategy (No Secrets in Source Code)
+- By default, GitHub Actions caches \`~/.android/debug.keystore\` so future builds keep the same update signature.
+- For a permanent custom signing keystore, add these **Repository Secrets** in GitHub (**Settings → Secrets and variables → Actions**):
+  - \`OFOQ_KEYSTORE_BASE64\`
+  - \`OFOQ_KEYSTORE_PASSWORD\`
+  - \`OFOQ_KEY_ALIAS\`
+  - \`OFOQ_KEY_PASSWORD\`
+
+## Local Build Note
+This export intentionally omits a binary \`gradle-wrapper.jar\` so it stays pure text templates. Open the extracted folder in **Android Studio** (JDK 17) or run \`gradle assembleDebug\` with Gradle 8.7 installed locally.
 `;
 
 export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
@@ -152,10 +256,21 @@ export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"
-        android:label="أفق للصور"
+        android:roundIcon="@drawable/ic_launcher"
+        android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+        android:theme="@style/Theme.OfoqSmart"
         android:usesCleartextTraffic="false">
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="\${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <activity
             android:name=".HomeActivity"
@@ -218,9 +333,60 @@ export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
     language: 'xml',
     code: `<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">أفق للصور</string>
     <string name="ofoq_keyboard_accessibility_name">Ofoq Keyboard Tapper</string>
-    <string name="ofoq_keyboard_accessibility_description">Uses the visible on-screen keyboard only to tap the individual letters of a title that you asked Ofoq Images to type. It does not collect, store, or transmit screen content.</string>
+    <string name="ofoq_keyboard_accessibility_description">Uses the visible on-screen keyboard only to tap the individual letters of a title that you asked OfoqSmart to type. It does not collect, store, or transmit screen content.</string>
 </resources>
+`,
+  },
+  {
+    id: 'colors-xml',
+    filename: 'colors.xml',
+    repoPath: 'app/src/main/res/values/colors.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ofoq_bg">#0B0D13</color>
+    <color name="ofoq_surface">#12141C</color>
+    <color name="ofoq_card">#1B1F2C</color>
+    <color name="ofoq_primary">#2563EB</color>
+    <color name="ofoq_accent">#38BDF8</color>
+    <color name="ofoq_text">#F4F4F5</color>
+    <color name="ofoq_muted">#94A3B8</color>
+</resources>
+`,
+  },
+  {
+    id: 'themes-xml',
+    filename: 'themes.xml',
+    repoPath: 'app/src/main/res/values/themes.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OfoqSmart" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ofoq_primary</item>
+        <item name="colorSecondary">@color/ofoq_accent</item>
+        <item name="android:windowBackground">@color/ofoq_bg</item>
+        <item name="android:statusBarColor">@color/ofoq_surface</item>
+        <item name="android:navigationBarColor">@color/ofoq_surface</item>
+    </style>
+</resources>
+`,
+  },
+  {
+    id: 'file-paths-xml',
+    filename: 'file_paths.xml',
+    repoPath: 'app/src/main/res/xml/file_paths.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path
+        name="downloads"
+        path="Download/" />
+    <cache-path
+        name="cache"
+        path="." />
+</paths>
 `,
   },
   {
@@ -272,10 +438,20 @@ android {
     signingConfigs {
         create("stableDebug") {
             if (!stableKeystorePath.isNullOrBlank()) {
-                storeFile = file(stableKeystorePath)
-                storePassword = System.getenv("OFOQ_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("OFOQ_KEY_ALIAS")
-                keyPassword = System.getenv("OFOQ_KEY_PASSWORD")
+                val ksFile = file(stableKeystorePath)
+                if (!ksFile.isFile || ksFile.length() == 0L) {
+                    throw GradleException("OFOQ_KEYSTORE_PATH does not point to a valid non-empty keystore file: $stableKeystorePath")
+                }
+                val ksPass = System.getenv("OFOQ_KEYSTORE_PASSWORD")
+                val kAlias = System.getenv("OFOQ_KEY_ALIAS")
+                val kPass = System.getenv("OFOQ_KEY_PASSWORD")
+                if (ksPass.isNullOrBlank() || kAlias.isNullOrBlank() || kPass.isNullOrBlank()) {
+                    throw GradleException("OFOQ_KEYSTORE_PATH is set, but OFOQ_KEYSTORE_PASSWORD, OFOQ_KEY_ALIAS, or OFOQ_KEY_PASSWORD is missing.")
+                }
+                storeFile = ksFile
+                storePassword = ksPass
+                keyAlias = kAlias
+                keyPassword = kPass
             }
         }
     }
@@ -365,7 +541,22 @@ android.nonTransitiveRClass=true
     filename: 'proguard-rules.pro',
     repoPath: 'app/proguard-rules.pro',
     language: 'properties',
-    code: `# OfoqSmart ProGuard rules
+    code: `# OfoqSmart ProGuard / R8 rules
+-keepattributes *Annotation*
+-keepattributes JavascriptInterface
+
+# Keep WebView JavaScript bridge methods (OfoqBridge)
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Keep AccessibilityService & Activity entry points
+-keep public class com.ofoq.imagedownloader.KeyboardTapAccessibilityService { *; }
+-keep public class * extends androidx.appcompat.app.AppCompatActivity { *; }
+
+# Keep ML Kit Image Labeling classes if minification is enabled
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
 `,
   },
   {
@@ -390,6 +581,13 @@ local.properties
     repoPath: GITHUB_WORKFLOW_PATH,
     language: 'yaml',
     code: GITHUB_WORKFLOW_YAML,
+  },
+  {
+    id: 'readme-md',
+    filename: 'README.md',
+    repoPath: 'README.md',
+    language: 'properties',
+    code: ANDROID_README_MD,
   },
   {
     id: 'ai-prompt',
