@@ -86,6 +86,20 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadWorkflowFile = () => {
+    const blob = new Blob([GITHUB_WORKFLOW_YAML], {
+      type: 'text/yaml;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'build-apk.yml';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const handleDownloadAndroidZip = () => {
     const blob = createZipBlob(getAndroidProjectZipEntries());
     const url = URL.createObjectURL(blob);
@@ -355,6 +369,16 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                         ? 'تم نسخ كود البناء'
                         : 'نسخ كود البناء التلقائي'}
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="download-workflow-btn"
+                    onClick={handleDownloadWorkflowFile}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/15 px-3 text-xs font-semibold text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>تحميل build-apk.yml</span>
                   </button>
 
                   <button
