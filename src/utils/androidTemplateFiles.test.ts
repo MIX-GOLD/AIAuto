@@ -158,7 +158,25 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.match(GITHUB_WORKFLOW_YAML, /app\/build\/outputs\/apk\/debug\/app-debug\.apk/);
   assert.match(GITHUB_WORKFLOW_YAML, /if-no-files-found: error/);
   assert.match(GITHUB_WORKFLOW_YAML, /GITHUB_STEP_SUMMARY/);
+  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-APK/);
   assert.match(GITHUB_WORKFLOW_YAML, /workflow_dispatch/);
+
+  const entries = getAndroidProjectZipEntries();
+  const seenPaths = new Set<string>();
+  for (const entry of entries) {
+    assert.equal(seenPaths.has(entry.path), false, `Duplicate ZIP entry path: ${entry.path}`);
+    seenPaths.add(entry.path);
+  }
+  const workflowEntries = entries.filter((e) => e.path === '.github/workflows/build-apk.yml');
+  assert.equal(workflowEntries.length, 1, 'Expected exactly one .github/workflows/build-apk.yml entry');
+  assert.ok(workflowEntries[0].content.trim().length > 500, 'Workflow file must contain full build steps');
+  assert.equal(
+    workflowEntries[0].content,
+    GITHUB_WORKFLOW_YAML,
+    'ZIP workflow content must match GITHUB_WORKFLOW_YAML exactly',
+  );
+  assert.equal(seenPaths.has('settings.gradle.kts'), true);
+  assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
 test('Android ZIP archive includes OfoqSmart v3.0.0 features, Smart Brain, Training Lab, and fixes', () => {
@@ -167,6 +185,7 @@ test('Android ZIP archive includes OfoqSmart v3.0.0 features, Smart Brain, Train
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
+  assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
   assert.match(buildGradle.code, /versionName = "3\.0\.0"/);
   assert.match(buildGradle.code, /maxOf\(3000,/);
   assert.match(buildGradle.code, /GradleException/);

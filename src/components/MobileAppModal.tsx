@@ -442,69 +442,133 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                 </div>
               </div>
 
-              {/* 4-Step Phone Guide */}
+              {/* Repository Setup Guide — Two Explicit Methods */}
               <div className="rounded-2xl border border-white/10 bg-[#1B1F2C] p-4">
-                <h3 className="text-sm font-bold text-white">
-                  خطوات استخراج ملف APK من متصفح الهاتف (مجاناً):
-                </h3>
-                <div className="mt-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-white">
+                    إعداد مستودع{' '}
+                    <span dir="ltr" className="font-mono text-sky-300">
+                      {ANDROID_REPO_NAME}
+                    </span>{' '}
+                    لاستخراج APK (مجاناً):
+                  </h3>
                   <a
                     href="https://github.com/new"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="open-github-new-repo-link"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#11131B] px-3 text-xs font-semibold text-zinc-100 hover:bg-[#222738]"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#11131B] px-3 text-xs font-semibold text-zinc-100 hover:bg-[#222738]"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-                    <span>فتح صفحة إنشاء مستودع جديد على GitHub</span>
+                    <span>إنشاء مستودع على GitHub</span>
                   </a>
                 </div>
-                <ol className="mt-3 list-inside list-decimal space-y-2 text-xs leading-relaxed text-zinc-300">
-                  <li>
-                    سجّل دخولاً مجاناً في{' '}
-                    <span dir="ltr" className="font-mono font-semibold text-white">
-                      github.com
-                    </span>{' '}
-                    من الزر بالأعلى، واكتب اسم المستودع الجديد:{' '}
-                    <span dir="ltr" className="font-mono font-semibold text-sky-300">
-                      {ANDROID_REPO_NAME}
-                    </span>{' '}
-                    ثم اضغط <strong className="text-white">Create repository</strong>.
-                  </li>
-                  <li>
-                    اضغط <strong className="text-white">uploading an existing file</strong> (أو{' '}
-                    <strong className="text-white">Add file</strong> ← <strong className="text-white">Upload files</strong>)،
-                    وارفع ملف{' '}
-                    <span
-                      dir="ltr"
-                      className="font-mono font-semibold text-sky-300 whitespace-nowrap"
-                    >
-                      {ANDROID_ZIP_FILENAME}
-                    </span>{' '}
-                    الذي نزلته الآن ثم اضغط <strong className="text-white">Commit changes</strong>.
-                  </li>
-                  <li>
-                    <strong className="text-amber-300">خطوة مهمة جداً لأول مرة:</strong> لن يقرأ GitHub ملف البناء طالما بقي مضغوطاً داخل الـ ZIP، لذلك اضغط <strong className="text-white">Add file</strong> ←{' '}
-                    <strong className="text-white">Create new file</strong>، واكتب في خانة اسم الملف:{' '}
-                    <span
-                      dir="ltr"
-                      className="rounded bg-[#11131B] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-sky-300 whitespace-nowrap"
-                    >
-                      {GITHUB_WORKFLOW_PATH}
-                    </span>{' '}
-                    ثم الصق <strong className="text-white">كود البناء التلقائي</strong> واضغط{' '}
-                    <strong className="text-white">Commit changes</strong> (أو ارفع ملفات المشروع بعد فك الضغط مباشرةً).
-                  </li>
-                  <li>
-                    افتح تبويب <strong className="text-white">Actions</strong> داخل مستودعك، وبعد
-                    انتهاء البناء (~دقيقتين) افتح المهمة واضغط على{' '}
-                    <strong className="text-white">OfoqSmart-APK</strong> لتحميل ملف{' '}
-                    <span dir="ltr" className="font-mono text-sky-300">
-                      OfoqSmart-v{ANDROID_VERSION_NAME}.apk
-                    </span>{' '}
-                    وتثبيته على هاتفك.
-                  </li>
-                </ol>
+
+                <div
+                  data-testid="workflow-zip-warning"
+                  className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100"
+                >
+                  <strong className="text-amber-300">تنبيه مهم:</strong>{' '}
+                  لا يشغّل GitHub ملف البناء التلقائي (Workflow) طالما بقي مضغوطاً داخل ملف{' '}
+                  <span dir="ltr" className="font-mono text-white">
+                    {ANDROID_ZIP_FILENAME}
+                  </span>
+                  . يجب أن يكون ملف{' '}
+                  <span
+                    dir="ltr"
+                    className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200 whitespace-nowrap"
+                  >
+                    {GITHUB_WORKFLOW_PATH}
+                  </span>{' '}
+                  موجوداً كملف فعلي داخل جذر المستودع قبل بدء البناء.
+                </div>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {/* Method 1 */}
+                  <div
+                    data-testid="repo-method-1"
+                    className="rounded-xl border border-white/10 bg-[#141720] p-3.5"
+                  >
+                    <h4 className="text-xs font-bold text-sky-300">
+                      الطريقة 1: رفع ZIP + إضافة Workflow مستقلاً
+                    </h4>
+                    <ol className="mt-2 list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-zinc-300">
+                      <li>
+                        أنشئ مستودعاً باسم{' '}
+                        <span dir="ltr" className="font-mono font-semibold text-white">
+                          {ANDROID_REPO_NAME}
+                        </span>
+                        .
+                      </li>
+                      <li>
+                        ارفع ملف{' '}
+                        <span dir="ltr" className="font-mono text-sky-300">
+                          {ANDROID_ZIP_FILENAME}
+                        </span>{' '}
+                        إلى جذر المستودع ثم اضغط <strong className="text-white">Commit changes</strong>.
+                      </li>
+                      <li>
+                        أضف ملف الـ Workflow مستقلاً بالمسار{' '}
+                        <span dir="ltr" className="font-mono text-[11px] text-sky-300">
+                          {GITHUB_WORKFLOW_PATH}
+                        </span>{' '}
+                        عبر <strong className="text-white">Add file</strong> ←{' '}
+                        <strong className="text-white">Create new file</strong> (أو برفع الملف من زر{' '}
+                        <strong className="text-white">تحميل build-apk.yml</strong>) ثم اضغط{' '}
+                        <strong className="text-white">Commit changes</strong>.
+                      </li>
+                    </ol>
+                  </div>
+
+                  {/* Method 2 */}
+                  <div
+                    data-testid="repo-method-2"
+                    className="rounded-xl border border-white/10 bg-[#141720] p-3.5"
+                  >
+                    <h4 className="text-xs font-bold text-emerald-300">
+                      الطريقة 2: فك ضغط ZIP ورفع المشروع كاملاً
+                    </h4>
+                    <ol className="mt-2 list-inside list-decimal space-y-1.5 text-xs leading-relaxed text-zinc-300">
+                      <li>
+                        فك ضغط ملف{' '}
+                        <span dir="ltr" className="font-mono text-sky-300">
+                          {ANDROID_ZIP_FILENAME}
+                        </span>{' '}
+                        على جهازك أو هاتفك.
+                      </li>
+                      <li>
+                        ارفع جميع الملفات والمجلدات المستخرجة إلى جذر مستودع{' '}
+                        <span dir="ltr" className="font-mono font-semibold text-white">
+                          {ANDROID_REPO_NAME}
+                        </span>
+                        .
+                      </li>
+                      <li>
+                        تأكد من الحفاظ على المجلد{' '}
+                        <span dir="ltr" className="font-mono text-[11px] text-emerald-300">
+                          .github/workflows/
+                        </span>{' '}
+                        وبداخله ملف <span dir="ltr" className="font-mono text-white">build-apk.yml</span>{' '}
+                        ثم احفظ التغييرات.
+                      </li>
+                    </ol>
+                  </div>
+                </div>
+
+                <p className="mt-3 rounded-xl border border-sky-500/20 bg-[#152036] p-3 text-xs leading-relaxed text-zinc-200">
+                  <strong className="text-white">الخطوة الأخيرة:</strong> افتح تبويب{' '}
+                  <strong className="text-white">Actions</strong> داخل مستودع{' '}
+                  <span dir="ltr" className="font-mono text-sky-300">
+                    {ANDROID_REPO_NAME}
+                  </span>
+                  ، وانتظر انتهاء مهمة <strong className="text-white">Build OfoqSmart APK</strong>{' '}
+                  (~دقيقتين)، ثم اضغط على Artifact باسم{' '}
+                  <strong className="text-white">OfoqSmart-APK</strong> لتحميل ملف{' '}
+                  <span dir="ltr" className="font-mono text-sky-300">
+                    OfoqSmart-v{ANDROID_VERSION_NAME}.apk
+                  </span>
+                  .
+                </p>
               </div>
 
               {/* Individual Source File Inspector */}
