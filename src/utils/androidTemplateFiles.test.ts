@@ -357,6 +357,30 @@ test('Android ZIP archive includes OfoqSmart v3.0.0 features, Smart Brain, Train
     );
   }
 
+  // Web-to-Android Gallery parity assertions
+  const gradXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_gradient_download.xml');
+  const galXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_gallery.xml');
+  const itemGalXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'item_gallery_image.xml');
+  assert.ok(gradXml && galXml && itemGalXml);
+  assert.doesNotMatch(gradXml.code, /#6366F1/i);
+  assert.match(gradXml.code, /#2563EB/i);
+  assert.match(gradXml.code, /#0891B2/i);
+  assert.match(galXml.code, /bg_dedupe_group/);
+  assert.match(galXml.code, /bg_switch_track/);
+  assert.match(galXml.code, /bg_gallery_footer_btn/);
+  assert.match(galXml.code, /bg_ai_auto_pill/);
+  assert.doesNotMatch(galXml.code, /bg_ai_tags_button/);
+  assert.match(itemGalXml.code, /android:fontFamily="monospace"/);
+  assert.match(itemGalXml.code, /android:gravity="center"/);
+  assert.match(itemGalXml.code, /btnCheckOverlay[\s\S]*?top\|start/);
+  assert.match(itemGalXml.code, /btnExpandOverlay[\s\S]*?top\|end/);
+  assert.match(appStorage.code, /prefs\.getInt\(KEY_GAL_SPAN_COLS, 3\)/);
+  assert.match(gallery.code, /private var spanColumns = 3/);
+  assert.match(gallery.code, /bg_circle_check_selected/);
+  assert.match(gallery.code, /ic_check_dark/);
+  assert.match(gallery.code, /bg_dedupe_seg_best_active/);
+  assert.match(gallery.code, /"إلغاء الكل"/);
+
   const archive = buildZipArchive(getAndroidProjectZipEntries());
   assert.ok(archive.byteLength > 20000);
 });
