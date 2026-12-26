@@ -1,4 +1,5 @@
 name: Sync Android project to OfoqSmart
+run-name: Sync Android templates to OfoqSmart
 
 on:
   push:
