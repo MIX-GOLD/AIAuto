@@ -1,0 +1,255 @@
+import { createHash } from "node:crypto";
+import { getAndroidProjectZipEntries } from "../src/utils/androidTemplateFiles";
+
+const targetRepository = "MIX-GOLD/ofoq-smart-apk";
+const targetBranch = "main";
+const manifestPath = ".ofoqsmart-sync-manifest.json";
+const apiBase = "https://api.github.com";
+const token = process.env.OFOQSMART_REPO_TOKEN;
+
+if (!token) {
+  throw new Error("Missing required GitHub secret: OFOQSMART_REPO_TOKEN");
+}
+
+async function githubApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(apiBase + path, {
+    ...init,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...init.headers,
+    },
+  });
+
+  const responseText = await response.text();
+  let payload: any = {};
+  try {
+    payload = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    payload = { message: responseText };
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      "GitHub API " + response.status + " " + response.statusText + ": " +
+      (payload.message ?? responseText ?? "Unknown error"),
+    );
+  }
+
+  return payload as T;
+}
+
+function gitBlobSha(content: string): string {
+  const bytes = Buffer.from(content, "utf8");
+  const header = Buffer.from("blob " + bytes.length + "\0", "utf8");
+  return createHash("sha1").update(header).update(bytes).digest("hex");
+}
+
+type GitTreeEntry = {
+  path: string;
+  mode: string;
+  type: string;
+  sha: string;
+};
+
+type GitTree = {
+  sha: string;
+  truncated: boolean;
+  tree: GitTreeEntry[];
+};
+
+type GitRef = {
+  object: { sha: string };
+};
+
+type GitCommit = {
+  tree: { sha: string };
+};
+
+type GitBlob = {
+  content: string;
+  encoding: string;
+};
+
+const exportedEntries = getAndroidProjectZipEntries();
+if (exportedEntries.length === 0) {
+  throw new Error("The Android project exporter returned no files.");
+}
+
+const desired = new Map<string, string>();
+for (const entry of exportedEntries) {
+  const normalizedPath = entry.path.replace(/\\/g, "/");
+  if (
+    !normalizedPath ||
+    normalizedPath.startsWith("/") ||
+    normalizedPath.split("/").some((part) => part === "..")
+  ) {
+    throw new Error("Unsafe generated path: " + entry.path);
+  }
+  if (desired.has(normalizedPath)) {
+    throw new Error("Duplicate generated path: " + normalizedPath);
+  }
+  if (typeof entry.content !== "string" || entry.content.length === 0) {
+    throw new Error("Generated file is empty or invalid: " + normalizedPath);
+  }
+  desired.set(normalizedPath, entry.content);
+}
+
+const desiredPaths = [...desired.keys()].sort();
+const manifestContent = JSON.stringify(
+  { version: 1, files: desiredPaths },
+  null,
+  2,
+) + "\n";
+
+const ref = await githubApi<GitRef>(
+  "/repos/" + targetRepository + "/git/ref/heads/" + targetBranch,
+);
+const parentSha = ref.object.sha;
+
+const parentCommit = await githubApi<GitCommit>(
+  "/repos/" + targetRepository + "/git/commits/" + parentSha,
+);
+const baseTreeSha = parentCommit.tree.sha;
+
+const currentTree = await githubApi<GitTree>(
+  "/repos/" + targetRepository + "/git/trees/" + baseTreeSha + "?recursive=1",
+);
+if (currentTree.truncated) {
+  throw new Error("Target repository tree was truncated; refusing an unsafe sync.");
+}
+
+const existingByPath = new Map(
+  currentTree.tree
+    .filter((entry) => entry.type === "blob")
+    .map((entry) => [entry.path, entry]),
+);
+
+let previouslyManaged: string[] = [];
+const previousManifestEntry = existingByPath.get(manifestPath);
+if (previousManifestEntry) {
+  const manifestBlob = await githubApi<GitBlob>(
+    "/repos/" + targetRepository + "/git/blobs/" + previousManifestEntry.sha,
+  );
+  if (manifestBlob.encoding !== "base64") {
+    throw new Error("Unexpected encoding for the previous sync manifest.");
+  }
+  const previousManifestText = Buffer.from(
+    manifestBlob.content.replace(/\s/g, ""),
+    "base64",
+  ).toString("utf8");
+  const parsed = JSON.parse(previousManifestText);
+  if (parsed.version === 1 && Array.isArray(parsed.files)) {
+    previouslyManaged = parsed.files.filter(
+      (value: unknown): value is string =>
+        typeof value === "string" &&
+        value.length > 0 &&
+        !value.startsWith("/") &&
+        !value.split("/").includes(".."),
+    );
+  }
+}
+
+const treeChanges: Array<Record<string, unknown>> = [];
+let changedFiles = 0;
+let unchangedFiles = 0;
+
+for (const [path, content] of desired) {
+  const expectedSha = gitBlobSha(content);
+  const existing = existingByPath.get(path);
+  if (existing?.sha === expectedSha) {
+    unchangedFiles += 1;
+    continue;
+  }
+
+  treeChanges.push({
+    path,
+    mode: "100644",
+    type: "blob",
+    content,
+  });
+  changedFiles += 1;
+}
+
+for (const oldPath of previouslyManaged) {
+  if (!desired.has(oldPath) && existingByPath.has(oldPath)) {
+    treeChanges.push({
+      path: oldPath,
+      mode: "100644",
+      type: "blob",
+      sha: null,
+    });
+  }
+}
+
+const expectedManifestSha = gitBlobSha(manifestContent);
+if (existingByPath.get(manifestPath)?.sha !== expectedManifestSha) {
+  treeChanges.push({
+    path: manifestPath,
+    mode: "100644",
+    type: "blob",
+    content: manifestContent,
+  });
+}
+
+if (treeChanges.length === 0) {
+  console.log(
+    "OfoqSmart is already up to date. " + unchangedFiles + " generated files checked.",
+  );
+  process.exit(0);
+}
+
+const newTree = await githubApi<{ sha: string }>(
+  "/repos/" + targetRepository + "/git/trees",
+  {
+    method: "POST",
+    body: JSON.stringify({
+      base_tree: baseTreeSha,
+      tree: treeChanges,
+    }),
+  },
+);
+
+const sourceSha = process.env.GITHUB_SHA?.slice(0, 7) ?? "manual";
+const newCommit = await githubApi<{ sha: string }>(
+  "/repos/" + targetRepository + "/git/commits",
+  {
+    method: "POST",
+    body: JSON.stringify({
+      message: "sync(android): update OfoqSmart from AIAuto " + sourceSha,
+      tree: newTree.sha,
+      parents: [parentSha],
+    }),
+  },
+);
+
+await githubApi(
+  "/repos/" + targetRepository + "/git/refs/heads/" + targetBranch,
+  {
+    method: "PATCH",
+    body: JSON.stringify({
+      sha: newCommit.sha,
+      force: false,
+    }),
+  },
+);
+
+console.log(
+  JSON.stringify(
+    {
+      status: "synced",
+      targetRepository,
+      targetBranch,
+      generatedFiles: desired.size,
+      changedFiles,
+      unchangedFiles,
+      removedFiles: treeChanges.filter((entry) => entry.sha === null).length,
+      commit: newCommit.sha,
+      next: "The target repository push should trigger its Build OfoqSmart APK workflow.",
+    },
+    null,
+    2,
+  ),
+);

@@ -1,0 +1,37 @@
+name: Sync Android project to OfoqSmart
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/utils/android/**"
+      - "src/utils/androidTemplateFiles.ts"
+      - "scripts/sync-ofoqsmart.ts"
+      - ".github/workflows/sync-ofoqsmart.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-ofoqsmart-main
+  cancel-in-progress: false
+
+jobs:
+  sync-android:
+    name: Export and sync Android project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout AIAuto
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Export Android templates and sync target repository
+        run: npx --yes tsx@4.21.0 scripts/sync-ofoqsmart.ts
+        env:
+          OFOQSMART_REPO_TOKEN: ${{ secrets.OFOQSMART_REPO_TOKEN }}
