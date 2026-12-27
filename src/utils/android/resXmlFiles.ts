@@ -1422,23 +1422,41 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- AI Auto stays available on every browser page, but not on HomeActivity. -->
+        <TextView
+            android:id="@+id/tvBrowserOfflineBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:background="@drawable/bg_offline_banner"
+            android:elevation="10dp"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="7dp"
+            android:text="لا يوجد اتصال بالإنترنت — قد لا تعمل بعض الصفحات"
+            android:textColor="#FECACA"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- Compact non-intrusive AI Auto pill matching Gallery design -->
         <TextView
             android:id="@+id/btnAiAutoToggle"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
             android:layout_gravity="bottom|right"
-            android:layout_marginRight="16dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_ai_auto_fab"
+            android:layout_marginRight="12dp"
+            android:layout_marginBottom="12dp"
+            android:alpha="0.90"
+            android:background="@drawable/bg_ai_auto_pill"
             android:clickable="true"
             android:contentDescription="إعدادات AI Auto"
             android:elevation="12dp"
             android:focusable="true"
             android:gravity="center"
             android:includeFontPadding="false"
-            android:text="AI&#10;AUTO"
-            android:textColor="#FFFFFF"
+            android:paddingHorizontal="12dp"
+            android:text="AI AUTO"
+            android:textColor="#E0F2FE"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -1650,6 +1668,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:text="تصفية: 0 / 0"
             android:textAlignment="viewStart"
             android:textColor="#F4F4F5"
+            android:textDirection="rtl"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -1810,7 +1829,106 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:layout_height="1dp"
         android:background="#262A36" />
 
-    <!-- Grid + Floating Bottom-Center Deep Scan Circular Ring -->
+    <!-- Offline status banner -->
+    <TextView
+        android:id="@+id/tvGalleryOfflineBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_offline_banner"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:text="لا يوجد اتصال بالإنترنت — قد لا تكتمل عمليات التحميل"
+        android:textColor="#FECACA"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Live ImgBB Upload / Prep Progress Banner -->
+    <LinearLayout
+        android:id="@+id/llGalleryImgbbBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_imgbb_banner"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvGalleryImgbbStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="جاري تجهيز الصور للرفع إلى ImgBB..."
+                android:textColor="#BAE6FD"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvGalleryImgbbPct"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="monospace"
+                android:text="0%"
+                android:textColor="#38BDF8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/pbGalleryImgbb"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:layout_marginTop="6dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="#38BDF8" />
+    </LinearLayout>
+
+    <!-- Live Manus-style AI Task Strip -->
+    <LinearLayout
+        android:id="@+id/llGalleryAiTaskStrip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#0F172A"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="6dp"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/pbGalleryAiTask"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:indeterminateTint="#38BDF8" />
+
+        <TextView
+            android:id="@+id/tvGalleryAiTaskText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="جاري تنفيذ مهمة AI Auto..."
+            android:textColor="#E0F2FE"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Grid + Floating Bottom-Center Deep Scan Circular Ring + Manus AI Cursor -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -1822,6 +1940,15 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:padding="6dp" />
+
+        <ImageView
+            android:id="@+id/viewGalleryAiCursor"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:contentDescription="مؤشر AI Auto"
+            android:elevation="14dp"
+            android:src="@drawable/ic_manus_cursor"
+            android:visibility="gone" />
 
         <FrameLayout
             android:id="@+id/deepScanOverlay"
@@ -6812,6 +6939,55 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         </shape>
     </item>
 </selector>
+`,
+  },
+  {
+    id: 'ic-manus-cursor',
+    filename: 'ic_manus_cursor.xml',
+    repoPath: 'app/src/main/res/drawable/ic_manus_cursor.xml',
+    language: 'xml',
+    code: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M4,3l16,7.5l-7,2.2l-2.8,7.3z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+</vector>
+`,
+  },
+  {
+    id: 'bg-offline-banner',
+    filename: 'bg_offline_banner.xml',
+    repoPath: 'app/src/main/res/drawable/bg_offline_banner.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#3B1519" />
+    <stroke
+        android:width="1dp"
+        android:color="#7F1D1D" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-imgbb-banner',
+    filename: 'bg_imgbb_banner.xml',
+    repoPath: 'app/src/main/res/drawable/bg_imgbb_banner.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#0D2233" />
+    <stroke
+        android:width="1dp"
+        android:color="#0EA5E9" />
+</shape>
 `,
   },
 ];

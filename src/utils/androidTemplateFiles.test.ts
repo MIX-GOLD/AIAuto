@@ -381,6 +381,28 @@ test('Android ZIP archive includes OfoqSmart v3.0.0 features, Smart Brain, Train
   assert.match(gallery.code, /bg_dedupe_seg_best_active/);
   assert.match(gallery.code, /"إلغاء الكل"/);
 
+  // Final 4 parity gaps: Manus cursor + AI task strip, ImgBB prep banner, offline banners & context menu, RTL & Browser pill polish
+  assert.match(manifest.code, /android\.permission\.ACCESS_NETWORK_STATE/);
+  assert.match(galXml.code, /tvGalleryOfflineBanner/);
+  assert.match(galXml.code, /llGalleryImgbbBanner/);
+  assert.match(galXml.code, /llGalleryAiTaskStrip/);
+  assert.match(galXml.code, /viewGalleryAiCursor/);
+  assert.match(galXml.code, /android:textDirection="rtl"/);
+  assert.match(browserXml.code, /tvBrowserOfflineBanner/);
+  assert.match(browserXml.code, /bg_ai_auto_pill/);
+  assert.doesNotMatch(browserXml.code, /bg_ai_auto_fab/);
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_manus_cursor.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_offline_banner.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_imgbb_banner.xml'));
+  assert.match(gallery.code, /setupGalleryConnectivityMonitor/);
+  assert.match(gallery.code, /showCardContextMenu/);
+  assert.match(gallery.code, /showAiTaskStrip/);
+  assert.match(gallery.code, /animateGalleryCursorTo/);
+  assert.match(gallery.code, /showImgbbPrepBanner/);
+  assert.match(gallery.code, /\\u202A/);
+  assert.match(browser.code, /setupBrowserConnectivityMonitor/);
+  assert.match(browser.code, /bg_ai_auto_pill/);
+
   const archive = buildZipArchive(getAndroidProjectZipEntries());
   assert.ok(archive.byteLength > 20000);
 });
