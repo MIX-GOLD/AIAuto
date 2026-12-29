@@ -181,11 +181,11 @@ jobs:
           APK_SHA=$(sha256sum "$APK_VER" | awk '{print $1}')
           {
             echo "### OfoqSmart APK Build Succeeded"
-            printf -- '- **File:** `%s` (%s)\\n' "$(basename "$APK_VER")" "$APK_SIZE"
-            printf -- '- **Package:** `com.ofoq.imagedownloader`\\n'
-            printf -- '- **Version:** `%s` (versionCode `%s`, workflow run #%s)\\n' "$APK_VERSION_NAME" "$APK_VERSION_CODE" "\${GITHUB_RUN_NUMBER:-local}"
-            printf -- '- **Signing SHA-256:** `%s`\\n' "$SIGNING_CERT_SHA256_FORMATTED"
-            printf -- '- **APK SHA-256:** `%s`\\n' "$APK_SHA"
+            printf -- '- **File:** \`%s\` (%s)\\n' "$(basename "$APK_VER")" "$APK_SIZE"
+            printf -- '- **Package:** \`com.ofoq.imagedownloader\`\\n'
+            printf -- '- **Version:** \`%s\` (versionCode \`%s\`, workflow run #%s)\\n' "$APK_VERSION_NAME" "$APK_VERSION_CODE" "\${GITHUB_RUN_NUMBER:-local}"
+            printf -- '- **Signing SHA-256:** \`%s\`\\n' "$SIGNING_CERT_SHA256_FORMATTED"
+            printf -- '- **APK SHA-256:** \`%s\`\\n' "$APK_SHA"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
