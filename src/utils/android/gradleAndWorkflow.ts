@@ -95,7 +95,7 @@ jobs:
           fi
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           mkdir -p "$SDK_DIR/licenses"
-          grep -q "24333f8a63b6825ea9c5514f83c2829b004d1fee" "$SDK_DIR/licenses/android-sdk-license" 2>/dev/null || printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "$SDK_DIR/licenses/android-sdk-license"
+          grep -q "24333f8a63b6825ea9c5514f83c2829b004d1fee" "$SDK_DIR/licenses/android-sdk-license" 2>/dev/null || printf "\\n24333f8a63b6825ea9c5514f83c2829b004d1fee\\n" >> "$SDK_DIR/licenses/android-sdk-license"
           echo "Using Android SDK: $SDK_DIR"
 
       - name: Set up JDK 17
@@ -157,8 +157,8 @@ jobs:
             exit 1
           fi
           BADGING_LINE="$("$AAPT2" dump badging "$APK_SRC" | sed -n '1p')"
-          APK_VERSION_CODE="$(printf '%s\n' "$BADGING_LINE" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")"
-          APK_VERSION_NAME="$(printf '%s\n' "$BADGING_LINE" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+          APK_VERSION_CODE="$(printf '%s\\n' "$BADGING_LINE" | sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p")"
+          APK_VERSION_NAME="$(printf '%s\\n' "$BADGING_LINE" | sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p")"
           if [ -z "$APK_VERSION_CODE" ] || [ -z "$APK_VERSION_NAME" ]; then
             echo "::error::Could not read versionCode/versionName from the APK."
             exit 1
@@ -168,7 +168,7 @@ jobs:
             exit 1
           fi
           CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK_SRC")"
-          SIGNING_CERT_SHA256="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print toupper($2); exit }' | tr -d ':')"
+          SIGNING_CERT_SHA256="$(printf '%s\\n' "$CERT_INFO" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print toupper($2); exit }' | tr -d ':')"
           EXPECTED_SIGNING_CERT_SHA256="AEF33C2EDE85067FEB9F0ADAD7A1B16C6FF4F7CEA684EABCF11D9D3E68F8D4C7"
           if [ "$SIGNING_CERT_SHA256" != "$EXPECTED_SIGNING_CERT_SHA256" ]; then
             echo "::error::APK signing certificate does not match the permanent OfoqSmart keystore."
