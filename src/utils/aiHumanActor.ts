@@ -462,10 +462,10 @@ export async function humanSelectElement(
 }
 
 /**
- * Runs a non-destructive Manus-style visual pointer tour across the main app controls
+ * Runs a non-destructive smart AI pointer tour across the main app controls
  * so the user can watch the AI cursor glide, hover, lock targets, and tap cleanly.
  */
-export async function runManusCursorTour(
+export async function runSmartCursorTour(
   onStep?: (label: string, progressPct: number) => void,
   isCancelled?: () => boolean,
 ): Promise<void> {

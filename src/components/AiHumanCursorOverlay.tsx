@@ -15,7 +15,7 @@ const PHASE_LABELS_AR: Record<HumanCursorState['phase'], string> = {
 };
 
 /**
- * Manus-style smart AI cursor overlay with target ring, click ripple,
+ * Smart AI cursor overlay with target ring, click ripple,
  * and floating Arabic action capsule shown while AI operates the app.
  */
 export const AiHumanCursorOverlay: React.FC = () => {
@@ -49,7 +49,7 @@ export const AiHumanCursorOverlay: React.FC = () => {
           transform: `translate3d(${cursor.x}px, ${cursor.y}px, 0)`,
         }}
       >
-        {/* Subtle Manus target reticle ring around pointer tip */}
+        {/* Subtle smart target reticle ring around pointer tip */}
         <span
           className={`absolute -left-3.5 -top-3.5 h-7 w-7 rounded-full border transition-all duration-150 ${
             isClickOrSelect
@@ -66,7 +66,7 @@ export const AiHumanCursorOverlay: React.FC = () => {
           />
         )}
 
-        {/* Crisp Manus-inspired pointer head */}
+        {/* Crisp smart pointer head */}
         <div
           className={`relative -left-1 -top-1 transition-transform duration-100 ${
             cursor.pressing ? 'scale-90' : 'scale-100'
@@ -89,7 +89,7 @@ export const AiHumanCursorOverlay: React.FC = () => {
           </svg>
         </div>
 
-        {/* Sleek Manus-style floating action capsule (auto-flips near viewport edges) */}
+        {/* Sleek floating action capsule (auto-flips near viewport edges) */}
         {cursor.actionLabel && (
           <div
             dir="rtl"

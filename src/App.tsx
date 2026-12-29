@@ -36,7 +36,7 @@ import { AiHumanCursorOverlay } from './components/AiHumanCursorOverlay';
 import {
   humanClickElement,
   resetHumanCursor,
-  runManusCursorTour,
+  runSmartCursorTour,
   scheduleHideHumanCursor,
 } from './utils/aiHumanActor';
 import { BottomTabBar } from './components/BottomTabBar';
@@ -259,11 +259,11 @@ export default function App() {
     active: boolean;
     customPrefix: string;
   }>({ active: false, customPrefix: '' });
-  const [manusTaskState, setManusTaskState] = useState<{
+  const [smartCursorTaskState, setSmartCursorTaskState] = useState<{
     label: string;
     progressPct: number | null;
   } | null>(null);
-  const manusTourCancelRef = useRef(false);
+  const smartCursorTourCancelRef = useRef(false);
   const [tabNavStacks, setTabNavStacks] = useState<
     Record<string, { urls: string[]; index: number }>
   >({});
@@ -1828,9 +1828,9 @@ export default function App() {
   }, []);
 
   const handleStopLiveTask = useCallback(() => {
-    manusTourCancelRef.current = true;
+    smartCursorTourCancelRef.current = true;
     resetHumanCursor();
-    setManusTaskState(null);
+    setSmartCursorTaskState(null);
     if (aiAutoCleanEnabled || aiAutoFolderEnabled || aiAutoImgbbAlbumEnabled) {
       applyLinkedAutomationFlags('disable_all_linked');
     }
@@ -1841,30 +1841,30 @@ export default function App() {
     applyLinkedAutomationFlags,
   ]);
 
-  const handleRunManusCursorTour = useCallback(() => {
-    manusTourCancelRef.current = false;
-    setManusTaskState({
-      label: 'تشغيل المؤشر الذكي (Manus)...',
+  const handleRunSmartCursorTour = useCallback(() => {
+    smartCursorTourCancelRef.current = false;
+    setSmartCursorTaskState({
+      label: 'تشغيل المؤشر الذكي...',
       progressPct: 12,
     });
-    void runManusCursorTour(
+    void runSmartCursorTour(
       (label, progressPct) => {
-        if (!manusTourCancelRef.current) {
-          setManusTaskState({ label, progressPct });
+        if (!smartCursorTourCancelRef.current) {
+          setSmartCursorTaskState({ label, progressPct });
         }
       },
-      () => manusTourCancelRef.current,
+      () => smartCursorTourCancelRef.current,
     ).finally(() => {
       window.setTimeout(() => {
-        if (!manusTourCancelRef.current) {
-          setManusTaskState(null);
+        if (!smartCursorTourCancelRef.current) {
+          setSmartCursorTaskState(null);
         }
       }, 650);
     });
   }, []);
 
   const liveBannerLabel =
-    manusTaskState?.label ??
+    smartCursorTaskState?.label ??
     (activeScan.scanning
       ? 'جاري فتح الصفحة واستخراج الصور...'
       : aiTimerState.phase === 'loading_page'
@@ -1878,7 +1878,7 @@ export default function App() {
               : null);
 
   const liveBannerPct =
-    manusTaskState?.progressPct ??
+    smartCursorTaskState?.progressPct ??
     (aiTimerState.phase !== 'idle' && aiTimerState.totalMs > 0
       ? Math.round(
           ((aiTimerState.totalMs - aiTimerState.remainingMs) /
@@ -2069,7 +2069,7 @@ export default function App() {
         onGoBack={() => handleStepNavHistory(-1)}
         onGoForward={() => handleStepNavHistory(1)}
         onOpenImgbbModal={() => setImgbbModalState({ open: true })}
-        onRunManusCursorTour={handleRunManusCursorTour}
+        onRunSmartCursorTour={handleRunSmartCursorTour}
         aiAutoMode={aiAutoMode}
         onChangeAiAutoMode={handleChangeAiAutoMode}
         aiAutoFolderEnabled={aiAutoFolderEnabled}

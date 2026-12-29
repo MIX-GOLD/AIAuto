@@ -404,12 +404,12 @@ export const MobileAppModal: React.FC<MobileAppModalProps> = ({
                 </div>
               </div>
 
-              {/* Ready Prompt for Claude / Manus / GPT */}
+              {/* Ready Prompt for AI Assistants */}
               <div className="rounded-2xl border border-sky-500/20 bg-[#141A29] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="text-sm font-bold text-white">
-                      برومبت جاهز لـ Claude أو Manus أو GPT
+                      برومبت جاهز للمساعدات الذكية (Claude أو GPT)
                     </h3>
                     <p className="mt-0.5 text-xs text-zinc-400">
                       مرفق أيضاً داخل ملف الـ ZIP باسم{' '}

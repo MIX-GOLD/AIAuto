@@ -7,9 +7,9 @@ export const ANDROID_VERSION_CODE_BASE = 3000;
 export const ANDROID_ZIP_FILENAME = 'OfoqSmart-Android.zip';
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/build-apk.yml';
 
-export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android APK v3.0.0 Handoff Prompt
+export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android APK v${ANDROID_VERSION_NAME} Handoff Prompt
 أنت مطوّر أندرويد خبير (Kotlin + Gradle + WebView + GitHub Actions) ومصمم واجهات محمول داكنة.
-المشروع الحالي هو **OfoqSmart (أفق الذكي)** — الإصدار **v3.0.0 (versionCode ${ANDROID_VERSION_CODE_BASE}+)** لمستودع GitHub جديد باسم \`${ANDROID_REPO_NAME}\`.
+المشروع الحالي هو **OfoqSmart (أفق الذكي)** — الإصدار **v${ANDROID_VERSION_NAME} (versionCode ${ANDROID_VERSION_CODE_BASE}+)** لمستودع GitHub جديد باسم \`${ANDROID_REPO_NAME}\`.
 
 ## الهدف
 استلام مشروع الأندرويد داخل ملف \`${ANDROID_ZIP_FILENAME}\` (أو داخل المستودع مباشرة)، وفهم بنيته بالكامل دون حذف أي ميزة موجودة، ثم تطويره أو إصلاحه وبناء ملف APK حقيقي عبر GitHub Actions.

@@ -271,11 +271,11 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Manus-Style Live Task Strip (appears only when an AI / scan / cursor task is active) */}
+      {/* Smart AI Live Task Strip (appears only when an AI / scan / cursor task is active) */}
       {liveTaskLabel && (
         <div
           role="status"
-          data-testid="manus-live-task-strip"
+          data-testid="ai-live-task-strip"
           className="border-t border-sky-500/20 bg-[#141A29] px-3 py-1.5"
         >
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 text-xs">
@@ -288,7 +288,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={onStopLiveTask}
-                data-testid="manus-stop-task-btn"
+                data-testid="ai-stop-task-btn"
                 className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 text-[11px] font-bold text-white transition-colors hover:bg-rose-500/80"
               >
                 <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" />

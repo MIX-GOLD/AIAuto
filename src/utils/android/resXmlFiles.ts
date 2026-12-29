@@ -1460,6 +1460,60 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <!-- Floating smart AI cursor overlay (non-blocking) -->
+        <LinearLayout
+            android:id="@+id/llBrowserAiCursorWrap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:elevation="24dp"
+            android:focusable="false"
+            android:gravity="top"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:clickable="false"
+                android:focusable="false">
+
+                <View
+                    android:id="@+id/viewBrowserAiReticle"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_smart_reticle" />
+
+                <ImageView
+                    android:id="@+id/viewBrowserAiCursor"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="مؤشر AI Auto"
+                    android:src="@drawable/ic_smart_cursor" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvBrowserAiCursorLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_smart_cursor_label"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="220dp"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="4dp"
+                android:text="توجيه · AI Auto"
+                android:textColor="#F4F4F5"
+                android:textDirection="rtl"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
     </FrameLayout>
 
     <!-- Bottom Dark Browser Toolbar -->
@@ -1896,7 +1950,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:progressTint="#38BDF8" />
     </LinearLayout>
 
-    <!-- Live Manus-style AI Task Strip -->
+    <!-- Live Smart AI Task Strip -->
     <LinearLayout
         android:id="@+id/llGalleryAiTaskStrip"
         android:layout_width="match_parent"
@@ -1928,7 +1982,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Grid + Floating Bottom-Center Deep Scan Circular Ring + Manus AI Cursor -->
+    <!-- Grid + Floating Bottom-Center Deep Scan Circular Ring + Smart AI Cursor -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -1941,14 +1995,58 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:clipToPadding="false"
             android:padding="6dp" />
 
-        <ImageView
-            android:id="@+id/viewGalleryAiCursor"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="مؤشر AI Auto"
-            android:elevation="14dp"
-            android:src="@drawable/ic_manus_cursor"
-            android:visibility="gone" />
+        <LinearLayout
+            android:id="@+id/llGalleryAiCursorWrap"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="false"
+            android:elevation="24dp"
+            android:focusable="false"
+            android:gravity="top"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:clickable="false"
+                android:focusable="false">
+
+                <View
+                    android:id="@+id/viewGalleryAiReticle"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_smart_reticle" />
+
+                <ImageView
+                    android:id="@+id/viewGalleryAiCursor"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="مؤشر AI Auto"
+                    android:src="@drawable/ic_smart_cursor" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvGalleryAiCursorLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_smart_cursor_label"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="210dp"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="4dp"
+                android:text="اختيار · AI Auto"
+                android:textColor="#F4F4F5"
+                android:textDirection="rtl"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <FrameLayout
             android:id="@+id/deepScanOverlay"
@@ -5021,6 +5119,18 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textColor="#93C5FD"
             android:textSize="12sp"
             android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnPopupPreviewCursor"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_dark_chip"
+            android:text="معاينة حركة الماوس الذكي"
+            android:textAllCaps="false"
+            android:textColor="#38BDF8"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Mode 2: Deleted Bookmarks Auto Cleaner -->
@@ -6942,9 +7052,9 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 `,
   },
   {
-    id: 'ic-manus-cursor',
-    filename: 'ic_manus_cursor.xml',
-    repoPath: 'app/src/main/res/drawable/ic_manus_cursor.xml',
+    id: 'ic-smart-cursor',
+    filename: 'ic_smart_cursor.xml',
+    repoPath: 'app/src/main/res/drawable/ic_smart_cursor.xml',
     language: 'xml',
     code: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="26dp"
@@ -6987,6 +7097,71 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <stroke
         android:width="1dp"
         android:color="#0EA5E9" />
+</shape>
+`,
+  },
+  {
+    id: 'ic-smart-cursor-active',
+    filename: 'ic_smart_cursor_active.xml',
+    repoPath: 'app/src/main/res/drawable/ic_smart_cursor_active.xml',
+    language: 'xml',
+    code: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M4,3l16,7.5l-7,2.2l-2.8,7.3z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.6" />
+</vector>
+`,
+  },
+  {
+    id: 'bg-smart-reticle',
+    filename: 'bg_smart_reticle.xml',
+    repoPath: 'app/src/main/res/drawable/bg_smart_reticle.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#2238BDF8" />
+    <stroke
+        android:width="1.2dp"
+        android:color="#9938BDF8" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-smart-reticle-active',
+    filename: 'bg_smart_reticle_active.xml',
+    repoPath: 'app/src/main/res/drawable/bg_smart_reticle_active.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#3310B981" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#CC10B981" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-smart-cursor-label',
+    filename: 'bg_smart_cursor_label.xml',
+    repoPath: 'app/src/main/res/drawable/bg_smart_cursor_label.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#EE101420" />
+    <corners android:radius="10dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#6638BDF8" />
 </shape>
 `,
   },

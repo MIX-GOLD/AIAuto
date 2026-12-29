@@ -73,7 +73,7 @@ interface BottomTabBarProps {
   onGoBack?: () => void;
   onGoForward?: () => void;
   onOpenImgbbModal?: () => void;
-  onRunManusCursorTour?: () => void;
+  onRunSmartCursorTour?: () => void;
   // AI automation props
   aiAutoMode?: AiAutoMode;
   onChangeAiAutoMode?: (mode: AiAutoMode) => void;
@@ -221,7 +221,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   onGoBack,
   onGoForward,
   onOpenImgbbModal,
-  onRunManusCursorTour,
+  onRunSmartCursorTour,
   aiAutoMode = 'create_folder',
   onChangeAiAutoMode,
   aiAutoFolderEnabled = false,
@@ -400,7 +400,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               )}
             </button>
 
-            {/* تلقائي AI Button + Manus-Style Control Popover */}
+            {/* تلقائي AI Button + Smart AI Control Popover */}
             {onToggleAiAutoClean && (
               <div ref={aiPopoverRef} className="relative shrink-0">
                 <button
@@ -518,18 +518,18 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                         </span>
                       </button>
 
-                      {onRunManusCursorTour && (
+                      {onRunSmartCursorTour && (
                         <button
                           type="button"
-                          data-testid="ai-manus-tour-btn"
+                          data-testid="ai-smart-cursor-tour-btn"
                           onClick={() => {
                             setAiPopoverOpen(false);
-                            onRunManusCursorTour();
+                            onRunSmartCursorTour();
                           }}
                           className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/15 px-3 py-2 text-[11px] font-bold text-sky-200 transition-colors hover:bg-sky-500/25"
                         >
                           <MousePointerClick className="h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
-                          <span>معاينة حركة الماوس الذكي (Manus)</span>
+                          <span>معاينة حركة الماوس الذكي</span>
                         </button>
                       )}
 
