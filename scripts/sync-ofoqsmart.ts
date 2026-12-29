@@ -233,13 +233,10 @@ let updatedWorkflow = workflowTemplate.replace(
   /^run-name:.*$/m,
   "run-name: Build OfoqSmart v" + releaseVersion,
 );
-updatedWorkflow = updatedWorkflow.replace(
-  /^          name: OfoqSmart-APK-v.*$/m,
-  "          name: OfoqSmart-APK-v" + releaseVersion,
-);
 if (!updatedWorkflow.includes("run-name: Build OfoqSmart v" + releaseVersion) ||
-    !updatedWorkflow.includes("name: OfoqSmart-APK-v" + releaseVersion)) {
-  throw new Error("Could not assign the automatic version to the APK workflow labels.");
+    !updatedWorkflow.includes("gh release create") ||
+    !updatedWorkflow.includes("OFOQ_RELEASE_TAG")) {
+  throw new Error("Could not configure the automatic version and direct APK release workflow.");
 }
 desired.set(workflowPath, updatedWorkflow);
 
