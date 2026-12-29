@@ -17,7 +17,7 @@ export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android AP
 ## معلومات المشروع الأساسية (لا تغيّرها عشوائياً)
 - **اسم التطبيق الظاهر:** أفق للصور / OfoqSmart
 - **اسم المستودع الجديد على GitHub:** \`${ANDROID_REPO_NAME}\`
-- **الإصدار الحالي:** \`versionName = "${ANDROID_VERSION_NAME}"\` | \`versionCode = ${ANDROID_VERSION_CODE_BASE} + GITHUB_RUN_NUMBER\`
+- **الإصدار الحالي:** \`versionName = System.getenv("OFOQ_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "${ANDROID_VERSION_NAME}"\` | \`versionCode = ${ANDROID_VERSION_CODE_BASE} + GITHUB_RUN_NUMBER\`
 - **معرف الحزمة (applicationId / namespace):** \`com.ofoq.imagedownloader\`
   - ملاحظة: حافظ عليه كما هو إن كنت تريد التحديث فوق النسخة السابقة دون فقدان البيانات والكوكيز، أو أضف \`applicationIdSuffix = ".v3"\` في \`build.gradle.kts\` فقط إذا طلب المستخدم تثبيته كتطبيق منفصل بجانب النسخة القديمة.
 - **مفتاح التوقيع:** يجب استخدام مفاتيح Repository Secrets الأربعة الدائمة فقط (\`OFOQ_KEYSTORE_BASE64\`, \`OFOQ_KEYSTORE_PASSWORD\`, \`OFOQ_KEY_ALIAS\`, \`OFOQ_KEY_PASSWORD\`). يفشل البناء إذا كان أي منها مفقودًا؛ لا تستخدم debug keystore أو cache كبديل.
@@ -53,7 +53,7 @@ export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android AP
 `;
 
 export const GITHUB_WORKFLOW_YAML = `name: Build OfoqSmart APK
-run-name: Build OfoqSmart v${ANDROID_VERSION_NAME}
+run-name: Build OfoqSmart v3.0.\${{ github.run_number }}
 
 on:
   push:
@@ -108,6 +108,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+
+      - name: Set automatic app version from build number
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME="3.0.${GITHUB_RUN_NUMBER}"
+          echo "OFOQ_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Automatic OfoqSmart version: $VERSION_NAME"
 
       - name: Decode and validate permanent signing keystore
         shell: bash
@@ -204,7 +212,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OfoqSmart-APK-v${ANDROID_VERSION_NAME}
+          name: OfoqSmart-APK-v3.0.\${{ github.run_number }}
           if-no-files-found: error
           path: |
             app/build/outputs/apk/debug/OfoqSmart-v*.apk
