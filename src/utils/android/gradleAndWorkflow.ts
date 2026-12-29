@@ -2,7 +2,7 @@ import type { AndroidSourceFile } from '../androidTemplateFiles';
 
 export const ANDROID_REPO_NAME = 'ofoq-smart-apk';
 export const ANDROID_APP_RELEASE_NAME = 'OfoqSmart';
-export const ANDROID_VERSION_NAME = '3.0.1';
+export const ANDROID_VERSION_NAME = '3.0.2';
 export const ANDROID_VERSION_CODE_BASE = 3000;
 export const ANDROID_ZIP_FILENAME = 'OfoqSmart-Android.zip';
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/build-apk.yml';
@@ -53,7 +53,7 @@ export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android AP
 `;
 
 export const GITHUB_WORKFLOW_YAML = `name: Build OfoqSmart APK
-run-name: Build OfoqSmart v3.0.1
+run-name: Build OfoqSmart v${ANDROID_VERSION_NAME}
 
 on:
   push:
@@ -188,7 +188,7 @@ jobs:
             exit 1
           fi
           SIGNING_CERT_SHA256_FORMATTED="$(printf '%s' "$SIGNING_CERT_SHA256" | sed 's/../&:/g; s/:$//')"
-          APK_VER="app/build/outputs/apk/debug/OfoqSmart-v\${APK_VERSION_NAME}-code\${APK_VERSION_CODE}.apk"
+          APK_VER="app/build/outputs/apk/debug/OfoqSmart-v\${APK_VERSION_NAME}.apk"
           cp "$APK_SRC" "$APK_VER"
           APK_SIZE=$(du -h "$APK_VER" | awk '{print $1}')
           APK_SHA=$(sha256sum "$APK_VER" | awk '{print $1}')
@@ -204,11 +204,10 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OfoqSmart-APK
+          name: OfoqSmart-APK-v${ANDROID_VERSION_NAME}
           if-no-files-found: error
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/debug/OfoqSmart-v*-code*.apk
+            app/build/outputs/apk/debug/OfoqSmart-v*.apk
 
       - name: Report build failure summary
         if: failure()
@@ -462,7 +461,7 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = generatedVersionCode
-        versionName = "3.0.1"
+        versionName = "${ANDROID_VERSION_NAME}"
     }
 
     buildFeatures {
