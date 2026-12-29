@@ -161,7 +161,7 @@ if (stateEntry) {
     throw new Error("Unexpected encoding for the previous OfoqSmart release state.");
   }
   const stateText = Buffer.from(
-    stateBlob.content.replace(/\\s/g, ""),
+    stateBlob.content.replace(/\s/g, ""),
     "base64",
   ).toString("utf8");
   previousReleaseState = JSON.parse(stateText);
@@ -183,11 +183,11 @@ if (!releaseVersion) {
       throw new Error("Unexpected encoding for the current Android Gradle file.");
     }
     const currentGradleText = Buffer.from(
-      appGradleBlob.content.replace(/\\s/g, ""),
+      appGradleBlob.content.replace(/\s/g, ""),
       "base64",
     ).toString("utf8");
     currentVersionName = currentGradleText.match(
-      /versionName\\s*=\\s*"([0-9]+\\.[0-9]+\\.[0-9]+)"/,
+      /versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/,
     )?.[1];
   }
 
@@ -196,7 +196,7 @@ if (!releaseVersion) {
     throw new Error("Generated Android project is missing app/build.gradle.kts.");
   }
   const baseVersionName = baseGradleText.match(
-    /versionName\\s*=\\s*"([0-9]+\\.[0-9]+\\.[0-9]+)"/,
+    /versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/,
   )?.[1];
 
   if (currentVersionName) {
@@ -217,7 +217,7 @@ if (!appGradleTemplate) {
   throw new Error("Generated Android project is missing app/build.gradle.kts.");
 }
 const updatedAppGradle = appGradleTemplate.replace(
-  /versionName\\s*=\\s*"[^"]+"/,
+  /versionName\s*=\s*"[^"]+"/,
   'versionName = "' + releaseVersion + '"',
 );
 if (updatedAppGradle === appGradleTemplate && !appGradleTemplate.includes('versionName = "' + releaseVersion + '"')) {
@@ -245,7 +245,7 @@ desired.set(workflowPath, updatedWorkflow);
 
 desired.set(
   releaseStatePath,
-  JSON.stringify({ version: 1, sourceSha, versionName: releaseVersion }, null, 2) + "\\n",
+  JSON.stringify({ version: 1, sourceSha, versionName: releaseVersion }, null, 2) + "\n",
 );
 
 const desiredPaths = [...desired.keys()].sort();
@@ -253,7 +253,7 @@ const manifestContent = JSON.stringify(
   { version: 1, files: desiredPaths },
   null,
   2,
-) + "\\n";
+) + "\n";
 
 const treeChanges: Array<Record<string, unknown>> = [];
 let changedFiles = 0;
