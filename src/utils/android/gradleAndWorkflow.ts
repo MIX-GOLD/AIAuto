@@ -133,7 +133,7 @@ jobs:
           KEYSTORE_INFO="$(keytool -list -v -keystore "$HOME/.android/ofoq-stable.jks" -storepass "$OFOQ_KEYSTORE_PASSWORD" -alias "$OFOQ_KEY_ALIAS" -keypass "$OFOQ_KEY_PASSWORD")"
           KEYSTORE_CERT_SHA256="$(printf '%s\\n' "$KEYSTORE_INFO" | awk -F'SHA256: ' '/SHA256: / { print toupper($2); exit }' | tr -d ':[:space:]')"
           EXPECTED_SIGNING_CERT_SHA256="AEF33C2EDE85067FEB9F0ADAD7A1B16C6FF4F7CEA684EABCF11D9D3E68F8D4C7"
-          echo "Decoded keystore certificate SHA-256: ${KEYSTORE_CERT_SHA256:-NOT_FOUND}"
+          echo "Decoded keystore certificate SHA-256: \${KEYSTORE_CERT_SHA256:-NOT_FOUND}"
           if [ "$KEYSTORE_CERT_SHA256" != "$EXPECTED_SIGNING_CERT_SHA256" ]; then
             echo "::error::OFOQ_KEYSTORE_BASE64 does not match the OfoqSmart signing key generated for this setup. Check the Base64 Secret value."
             exit 1
@@ -177,7 +177,7 @@ jobs:
           fi
           CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK_SRC")"
           SIGNING_CERT_SHA256="$(printf '%s\\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-256 digest:/ { print toupper($NF); exit }' | tr -d ':[:space:]')"
-          echo "APK signer certificate SHA-256: ${SIGNING_CERT_SHA256:-NOT_FOUND}"
+          echo "APK signer certificate SHA-256: \${SIGNING_CERT_SHA256:-NOT_FOUND}"
           if [ -z "$SIGNING_CERT_SHA256" ]; then
             printf '%s\\n' "$CERT_INFO"
             echo "::error::Could not extract the APK signer certificate SHA-256 digest."
