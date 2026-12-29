@@ -88,7 +88,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          SDK_DIR="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-}}"
           if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then
             echo "::error::Android SDK directory not found."
             exit 1
@@ -112,14 +112,14 @@ jobs:
       - name: Decode and validate permanent signing keystore
         shell: bash
         env:
-          OFOQ_KEYSTORE_BASE64: ${{ secrets.OFOQ_KEYSTORE_BASE64 }}
-          OFOQ_KEYSTORE_PASSWORD: ${{ secrets.OFOQ_KEYSTORE_PASSWORD }}
-          OFOQ_KEY_ALIAS: ${{ secrets.OFOQ_KEY_ALIAS }}
-          OFOQ_KEY_PASSWORD: ${{ secrets.OFOQ_KEY_PASSWORD }}
+          OFOQ_KEYSTORE_BASE64: \${{ secrets.OFOQ_KEYSTORE_BASE64 }}
+          OFOQ_KEYSTORE_PASSWORD: \${{ secrets.OFOQ_KEYSTORE_PASSWORD }}
+          OFOQ_KEY_ALIAS: \${{ secrets.OFOQ_KEY_ALIAS }}
+          OFOQ_KEY_PASSWORD: \${{ secrets.OFOQ_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           for secret_name in OFOQ_KEYSTORE_BASE64 OFOQ_KEYSTORE_PASSWORD OFOQ_KEY_ALIAS OFOQ_KEY_PASSWORD; do
-            if [ -z "${!secret_name:-}" ]; then
+            if [ -z "\${!secret_name:-}" ]; then
               echo "::error::Required repository secret $secret_name is missing."
               exit 1
             fi
@@ -136,9 +136,9 @@ jobs:
 
       - name: Build Debug APK with permanent signing key
         env:
-          OFOQ_KEYSTORE_PASSWORD: ${{ secrets.OFOQ_KEYSTORE_PASSWORD }}
-          OFOQ_KEY_ALIAS: ${{ secrets.OFOQ_KEY_ALIAS }}
-          OFOQ_KEY_PASSWORD: ${{ secrets.OFOQ_KEY_PASSWORD }}
+          OFOQ_KEYSTORE_PASSWORD: \${{ secrets.OFOQ_KEYSTORE_PASSWORD }}
+          OFOQ_KEY_ALIAS: \${{ secrets.OFOQ_KEY_ALIAS }}
+          OFOQ_KEY_PASSWORD: \${{ secrets.OFOQ_KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK, version and signing certificate
@@ -175,7 +175,7 @@ jobs:
             exit 1
           fi
           SIGNING_CERT_SHA256_FORMATTED="$(printf '%s' "$SIGNING_CERT_SHA256" | sed 's/../&:/g; s/:$//')"
-          APK_VER="app/build/outputs/apk/debug/OfoqSmart-v${APK_VERSION_NAME}-code${APK_VERSION_CODE}.apk"
+          APK_VER="app/build/outputs/apk/debug/OfoqSmart-v\${APK_VERSION_NAME}-code\${APK_VERSION_CODE}.apk"
           cp "$APK_SRC" "$APK_VER"
           APK_SIZE=$(du -h "$APK_VER" | awk '{print $1}')
           APK_SHA=$(sha256sum "$APK_VER" | awk '{print $1}')
@@ -183,7 +183,7 @@ jobs:
             echo "### OfoqSmart APK Build Succeeded"
             printf -- '- **File:** `%s` (%s)\\n' "$(basename "$APK_VER")" "$APK_SIZE"
             printf -- '- **Package:** `com.ofoq.imagedownloader`\\n'
-            printf -- '- **Version:** `%s` (versionCode `%s`, workflow run #%s)\\n' "$APK_VERSION_NAME" "$APK_VERSION_CODE" "${GITHUB_RUN_NUMBER:-local}"
+            printf -- '- **Version:** `%s` (versionCode `%s`, workflow run #%s)\\n' "$APK_VERSION_NAME" "$APK_VERSION_CODE" "\${GITHUB_RUN_NUMBER:-local}"
             printf -- '- **Signing SHA-256:** `%s`\\n' "$SIGNING_CERT_SHA256_FORMATTED"
             printf -- '- **APK SHA-256:** `%s`\\n' "$APK_SHA"
           } >> "$GITHUB_STEP_SUMMARY"
