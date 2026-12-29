@@ -97,12 +97,6 @@ for (const entry of exportedEntries) {
   desired.set(normalizedPath, entry.content);
 }
 
-const desiredPaths = [...desired.keys()].sort();
-const manifestContent = JSON.stringify(
-  { version: 1, files: desiredPaths },
-  null,
-  2,
-) + "\n";
 
 const ref = await githubApi<GitRef>(
   "/repos/" + targetRepository + "/git/ref/heads/" + targetBranch,
@@ -151,6 +145,115 @@ if (previousManifestEntry) {
     );
   }
 }
+
+const sourceSha = process.env.GITHUB_SHA ?? "manual";
+const releaseStatePath = ".ofoqsmart-release-version.json";
+const appGradlePath = "app/build.gradle.kts";
+const workflowPath = ".github/workflows/build-apk.yml";
+
+const stateEntry = existingByPath.get(releaseStatePath);
+let previousReleaseState: { sourceSha?: string; versionName?: string } | null = null;
+if (stateEntry) {
+  const stateBlob = await githubApi<GitBlob>(
+    "/repos/" + targetRepository + "/git/blobs/" + stateEntry.sha,
+  );
+  if (stateBlob.encoding !== "base64") {
+    throw new Error("Unexpected encoding for the previous OfoqSmart release state.");
+  }
+  const stateText = Buffer.from(
+    stateBlob.content.replace(/\\s/g, ""),
+    "base64",
+  ).toString("utf8");
+  previousReleaseState = JSON.parse(stateText);
+}
+
+let releaseVersion = previousReleaseState?.sourceSha === sourceSha
+  ? previousReleaseState.versionName
+  : undefined;
+
+if (!releaseVersion) {
+  const appGradleEntry = existingByPath.get(appGradlePath);
+  let currentVersionName: string | undefined;
+
+  if (appGradleEntry) {
+    const appGradleBlob = await githubApi<GitBlob>(
+      "/repos/" + targetRepository + "/git/blobs/" + appGradleEntry.sha,
+    );
+    if (appGradleBlob.encoding !== "base64") {
+      throw new Error("Unexpected encoding for the current Android Gradle file.");
+    }
+    const currentGradleText = Buffer.from(
+      appGradleBlob.content.replace(/\\s/g, ""),
+      "base64",
+    ).toString("utf8");
+    currentVersionName = currentGradleText.match(
+      /versionName\\s*=\\s*"([0-9]+\\.[0-9]+\\.[0-9]+)"/,
+    )?.[1];
+  }
+
+  const baseGradleText = desired.get(appGradlePath);
+  if (!baseGradleText) {
+    throw new Error("Generated Android project is missing app/build.gradle.kts.");
+  }
+  const baseVersionName = baseGradleText.match(
+    /versionName\\s*=\\s*"([0-9]+\\.[0-9]+\\.[0-9]+)"/,
+  )?.[1];
+
+  if (currentVersionName) {
+    const versionParts = currentVersionName.split(".").map(Number);
+    if (versionParts.length !== 3 || versionParts.some((part) => !Number.isInteger(part))) {
+      throw new Error("Current OfoqSmart versionName is not a valid three-part version.");
+    }
+    releaseVersion = versionParts[0] + "." + versionParts[1] + "." + (versionParts[2] + 1);
+  } else if (baseVersionName) {
+    releaseVersion = baseVersionName;
+  } else {
+    throw new Error("Could not determine the current or base OfoqSmart versionName.");
+  }
+}
+
+const appGradleTemplate = desired.get(appGradlePath);
+if (!appGradleTemplate) {
+  throw new Error("Generated Android project is missing app/build.gradle.kts.");
+}
+const updatedAppGradle = appGradleTemplate.replace(
+  /versionName\\s*=\\s*"[^"]+"/,
+  'versionName = "' + releaseVersion + '"',
+);
+if (updatedAppGradle === appGradleTemplate && !appGradleTemplate.includes('versionName = "' + releaseVersion + '"')) {
+  throw new Error("Could not assign the automatic OfoqSmart versionName.");
+}
+desired.set(appGradlePath, updatedAppGradle);
+
+const workflowTemplate = desired.get(workflowPath);
+if (!workflowTemplate) {
+  throw new Error("Generated Android project is missing .github/workflows/build-apk.yml.");
+}
+let updatedWorkflow = workflowTemplate.replace(
+  /^run-name:.*$/m,
+  "run-name: Build OfoqSmart v" + releaseVersion,
+);
+updatedWorkflow = updatedWorkflow.replace(
+  /^          name: OfoqSmart-APK-v.*$/m,
+  "          name: OfoqSmart-APK-v" + releaseVersion,
+);
+if (!updatedWorkflow.includes("run-name: Build OfoqSmart v" + releaseVersion) ||
+    !updatedWorkflow.includes("name: OfoqSmart-APK-v" + releaseVersion)) {
+  throw new Error("Could not assign the automatic version to the APK workflow labels.");
+}
+desired.set(workflowPath, updatedWorkflow);
+
+desired.set(
+  releaseStatePath,
+  JSON.stringify({ version: 1, sourceSha, versionName: releaseVersion }, null, 2) + "\\n",
+);
+
+const desiredPaths = [...desired.keys()].sort();
+const manifestContent = JSON.stringify(
+  { version: 1, files: desiredPaths },
+  null,
+  2,
+) + "\\n";
 
 const treeChanges: Array<Record<string, unknown>> = [];
 let changedFiles = 0;
@@ -212,13 +315,13 @@ const newTree = await githubApi<{ sha: string }>(
   },
 );
 
-const sourceSha = process.env.GITHUB_SHA?.slice(0, 7) ?? "manual";
+const sourceShortSha = sourceSha.slice(0, 7);
 const newCommit = await githubApi<{ sha: string }>(
   "/repos/" + targetRepository + "/git/commits",
   {
     method: "POST",
     body: JSON.stringify({
-      message: "sync(android): update OfoqSmart from AIAuto " + sourceSha,
+      message: "sync(android): release OfoqSmart v" + releaseVersion + " from AIAuto " + sourceShortSha,
       tree: newTree.sha,
       parents: [parentSha],
     }),
