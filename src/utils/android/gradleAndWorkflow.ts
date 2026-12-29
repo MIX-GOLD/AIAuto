@@ -205,14 +205,14 @@ jobs:
 
       - name: Publish direct APK download
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           gh release create "$OFOQ_RELEASE_TAG" "$OFOQ_APK_PATH" \
             --title "OfoqSmart $OFOQ_RELEASE_TAG" \
             --notes "Direct APK download for OfoqSmart. Package: com.ofoq.imagedownloader. Signed with the permanent OfoqSmart key."
-          echo "- **Direct APK download:** https://github.com/${GITHUB_REPOSITORY}/releases/download/${OFOQ_RELEASE_TAG}/$(basename "$OFOQ_APK_PATH")" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Direct APK download:** https://github.com/\${GITHUB_REPOSITORY}/releases/download/\${OFOQ_RELEASE_TAG}/$(basename "$OFOQ_APK_PATH")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report build failure summary
         if: failure()
