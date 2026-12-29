@@ -17,11 +17,10 @@ export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android AP
 ## معلومات المشروع الأساسية (لا تغيّرها عشوائياً)
 - **اسم التطبيق الظاهر:** أفق للصور / OfoqSmart
 - **اسم المستودع الجديد على GitHub:** \`${ANDROID_REPO_NAME}\`
-- **الإصدار الحالي:** \`versionName = "${ANDROID_VERSION_NAME}"\` | \`versionCode = maxOf(${ANDROID_VERSION_CODE_BASE}, 2990 + GITHUB_RUN_NUMBER)\`
+- **الإصدار الحالي:** \`versionName = "${ANDROID_VERSION_NAME}"\` | \`versionCode = ${ANDROID_VERSION_CODE_BASE} + GITHUB_RUN_NUMBER\`
 - **معرف الحزمة (applicationId / namespace):** \`com.ofoq.imagedownloader\`
   - ملاحظة: حافظ عليه كما هو إن كنت تريد التحديث فوق النسخة السابقة دون فقدان البيانات والكوكيز، أو أضف \`applicationIdSuffix = ".v3"\` في \`build.gradle.kts\` فقط إذا طلب المستخدم تثبيته كتطبيق منفصل بجانب النسخة القديمة.
-- **مفتاح التوقيع:** استخدم نفس Secret \`OFOQ_KEYSTORE_BASE64\` إن وُجد، وإلا يتم استخدام كاش \`~/.android/debug.keystore\` داخل GitHub Actions.
-- **SDK / Build:** \`compileSdk = 34\`, \`targetSdk = 34\`, \`minSdk = 24\`, JDK 17, Gradle 8.7.
+- **مفتاح التوقيع:** يجب استخدام مفاتيح Repository Secrets الأربعة الدائمة فقط (\\`OFOQ_KEYSTORE_BASE64\\`, \\`OFOQ_KEYSTORE_PASSWORD\\`, \\`OFOQ_KEY_ALIAS\\`, \\`OFOQ_KEY_PASSWORD\\`). يفشل البناء إذا كان أي منها مفقودًا؛ لا تستخدم debug keystore أو cache كبديل.\n- **SDK / Build:** \`compileSdk = 34\`, \`targetSdk = 34\`, \`minSdk = 24\`, JDK 17, Gradle 8.7.
 - **ملف البناء التلقائي:** \`.github/workflows/build-apk.yml\` (يُنتج \`OfoqSmart-v${ANDROID_VERSION_NAME}.apk\` داخل Artifact باسم \`OfoqSmart-APK\`).
 
 ## أهم المكونات الموجودة حالياً (ممنوع حذفها أو تبسيطها)
@@ -213,7 +212,7 @@ Independent Android project exported from **AIAuto** for building the **OfoqSmar
 - **App Name:** أفق للصور / OfoqSmart
 - **Suggested GitHub Repo:** \`${ANDROID_REPO_NAME}\`
 - **Package ID / Namespace:** \`com.ofoq.imagedownloader\`
-- **Version:** \`${ANDROID_VERSION_NAME}\` (\`versionCode = maxOf(${ANDROID_VERSION_CODE_BASE}, 2990 + GITHUB_RUN_NUMBER)\`)
+- **Version:** \`${ANDROID_VERSION_NAME}\` (\`versionCode = ${ANDROID_VERSION_CODE_BASE} + GITHUB_RUN_NUMBER\`)
 - **SDK:** \`minSdk 24\` / \`targetSdk 34\` / \`compileSdk 34\`
 - **Toolchain:** JDK 17, Gradle 8.7, Android Gradle Plugin 8.5.2, Kotlin 1.9.24
 
@@ -233,15 +232,7 @@ Choose **one** of these two methods:
 2. Push/upload all extracted files and folders — making sure \`.github/workflows/build-apk.yml\` is present at the repository root — to \`${ANDROID_REPO_NAME}\`.
 3. Open the **Actions** tab and download **OfoqSmart-APK** when finished.
 
-## Signing Strategy (No Secrets in Source Code)
-- By default, GitHub Actions caches \`~/.android/debug.keystore\` so future builds keep the same update signature.
-- For a permanent custom signing keystore, add these **Repository Secrets** in GitHub (**Settings → Secrets and variables → Actions**):
-  - \`OFOQ_KEYSTORE_BASE64\`
-  - \`OFOQ_KEYSTORE_PASSWORD\`
-  - \`OFOQ_KEY_ALIAS\`
-  - \`OFOQ_KEY_PASSWORD\`
-
-## Local Build Note
+## Signing Strategy (No Secrets in Source Code)\n- A permanent signing keystore is mandatory. The workflow has no debug-keystore or cache fallback. Add all four **Repository Secrets** in GitHub (**Settings → Secrets and variables → Actions**):\n  - \\`OFOQ_KEYSTORE_BASE64\\`\n  - \\`OFOQ_KEYSTORE_PASSWORD\\`\n  - \\`OFOQ_KEY_ALIAS\\`\n  - \\`OFOQ_KEY_PASSWORD\\`\n\n## Local Build Note
 This export intentionally omits a binary \`gradle-wrapper.jar\` so it stays pure text templates. Open the extracted folder in **Android Studio** (JDK 17) or run \`gradle assembleDebug\` with Gradle 8.7 installed locally.
 `;
 
