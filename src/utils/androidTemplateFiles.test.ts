@@ -146,9 +146,9 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.0.1');
+  assert.equal(ANDROID_VERSION_NAME, '3.0.2');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.0\.1/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.0\.2/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: read/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.0.1 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.0.2 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.0\.1"/);
-  assert.match(buildGradle.code, /val generatedVersionCode = 3000 \+ githubRunNumber/);
+  assert.match(buildGradle.code, /versionName = "3\.0\.2"/);
+  assert.match(buildGradle.code, /maxOf\(3002,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -403,7 +403,7 @@ test('Android ZIP archive includes OfoqSmart v3.0.1 features, Smart Brain, Train
   assert.match(browser.code, /setupBrowserConnectivityMonitor/);
   assert.match(browser.code, /bg_ai_auto_pill/);
 
-  // Smart cursor overlay, real AI runtime hooks & preview tour in Browser + upgraded Gallery capsule (v3.0.1)
+  // Smart cursor overlay, real AI runtime hooks & preview tour in Browser + upgraded Gallery capsule (v3.0.2)
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_smart_cursor_active.xml'));
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_smart_reticle.xml'));
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_smart_reticle_active.xml'));
@@ -418,7 +418,7 @@ test('Android ZIP archive includes OfoqSmart v3.0.1 features, Smart Brain, Train
   assert.match(galXml.code, /llGalleryAiCursorWrap/);
   assert.match(galXml.code, /tvGalleryAiCursorLabel/);
   assert.match(gallery.code, /llGalleryAiCursorWrap/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.0\.1/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.0\.2/);
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
   }

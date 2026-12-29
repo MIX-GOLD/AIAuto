@@ -438,7 +438,7 @@ export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
 }
 
 val githubRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val generatedVersionCode = 3000 + githubRunNumber
+val generatedVersionCode = maxOf(3002, 3000 + githubRunNumber)
 val stableKeystorePath = System.getenv("OFOQ_KEYSTORE_PATH")
     ?.takeIf { it.isNotBlank() }
     ?: throw GradleException("OFOQ_KEYSTORE_PATH is required. Build with the permanent OfoqSmart signing keystore.")
