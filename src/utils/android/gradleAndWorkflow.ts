@@ -109,10 +109,6 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Set automatic app version from build number
-        shell: bash
-        run: |
-          set -euo pipefail
       - name: Decode and validate permanent signing keystore
         shell: bash
         env:
