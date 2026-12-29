@@ -146,19 +146,19 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.0.2');
+  assert.equal(ANDROID_VERSION_NAME, '3.0.5');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.0\.2/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.0\.5/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: read/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
   assert.match(GITHUB_WORKFLOW_YAML, /unzip -o OfoqSmart-Android\.zip/);
-  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-v\$\{APK_VERSION_NAME\}-code\$\{APK_VERSION_CODE\}\.apk/);
+  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-v\$\{APK_VERSION_NAME\}\.apk/);
   assert.match(GITHUB_WORKFLOW_YAML, /gradle assembleDebug --no-daemon --stacktrace/);
   assert.match(GITHUB_WORKFLOW_YAML, /app\/build\/outputs\/apk\/debug\/app-debug\.apk/);
   assert.match(GITHUB_WORKFLOW_YAML, /if-no-files-found: error/);
   assert.match(GITHUB_WORKFLOW_YAML, /GITHUB_STEP_SUMMARY/);
-  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-APK/);
+  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-APK-v3\.0\.5/);
   assert.match(GITHUB_WORKFLOW_YAML, /workflow_dispatch/);
   assert.equal(
     GITHUB_WORKFLOW_YAML.includes('ANDROID_VERSION_NAME'),
@@ -172,7 +172,7 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
       `Found unescaped backtick inside double-quoted Bash echo (command substitution bug): ${line}`,
     );
   }
-  assert.match(GITHUB_WORKFLOW_YAML, /name: OfoqSmart-APK/);
+  assert.match(GITHUB_WORKFLOW_YAML, /name: OfoqSmart-APK-v3\.0\.5/);
   assert.match(GITHUB_WORKFLOW_YAML, /printf -- '- \*\*File:\*\* `%s` \(%s\)\\n'/);
 
   const entries = getAndroidProjectZipEntries();
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.0.2 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.0.5 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.0\.2"/);
-  assert.match(buildGradle.code, /maxOf\(3002,/);
+  assert.match(buildGradle.code, /versionName = "3\.0\.5"/);
+  assert.match(buildGradle.code, /maxOf\(3005,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -418,7 +418,57 @@ test('Android ZIP archive includes OfoqSmart v3.0.2 features, Smart Brain, Train
   assert.match(galXml.code, /llGalleryAiCursorWrap/);
   assert.match(galXml.code, /tvGalleryAiCursorLabel/);
   assert.match(gallery.code, /llGalleryAiCursorWrap/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.0\.2/);
+
+  // Step 2: Unified ImgBB across Lightbox, Download Options, Context Menu, and FilesActivity (v3.0.3)
+  const lightboxXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_lightbox.xml');
+  const downloadOptsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_download_options.xml');
+  assert.ok(lightboxXml && downloadOptsXml);
+  assert.match(lightboxXml.code, /btnLightboxImgbb/);
+  assert.match(downloadOptsXml.code, /btnOptionsImgbb/);
+  assert.match(filesXml.code, /btnUploadFolderImgbb/);
+  assert.match(gallery.code, /fun runUnifiedImgbbUpload/);
+  assert.match(gallery.code, /fun runDirectApiImgbbUpload/);
+  assert.match(gallery.code, /R\.id\.btnLightboxImgbb/);
+  assert.match(gallery.code, /R\.id\.btnOptionsImgbb/);
+  assert.match(filesKt.code, /btnUploadFolderImgbb/);
+  assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
+  assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.0\.5/);
+
+  // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
+  const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
+  const openRouterKt = ANDROID_SOURCE_FILES.find((f) => f.filename === 'OpenRouterVisionAnalyzer.kt');
+  assert.ok(settingsXml && openRouterKt);
+  assert.match(settingsXml.code, /tvOpenRouterStatus/);
+  assert.match(settingsXml.code, /btnOpenRouterModel/);
+  assert.match(settingsXml.code, /btnOpenRouterTest/);
+  assert.match(filesXml.code, /btnGenerateFolderAiTags/);
+  assert.match(openRouterKt.code, /fun testConnection/);
+  assert.match(openRouterKt.code, /fun analyzeUris/);
+  assert.match(openRouterKt.code, /fun getModel/);
+  assert.match(openRouterKt.code, /fun saveModel/);
+  assert.match(settings.code, /showOpenRouterModelDialog/);
+  assert.match(settings.code, /runOpenRouterConnectionTest/);
+  assert.match(filesKt.code, /btnGenerateFolderAiTags/);
+  assert.match(filesKt.code, /fun promptGenerateFolderVisionTags/);
+  assert.match(filesKt.code, /fun runFolderOpenRouterVisionTagging/);
+  assert.match(gallery.code, /OpenRouterKeyStore\.getModel/);
+
+  // Step 4: Files Manager ZIP export, manual tag editing, folder deletion, and ImgBB Multi-Format Album Export (v3.0.5)
+  assert.match(filesXml.code, /btnManageImgbbAlbums/);
+  assert.match(filesXml.code, /btnExportFolderZip/);
+  assert.match(filesXml.code, /btnEditFolderTags/);
+  assert.match(filesXml.code, /btnFolderMoreActions/);
+  assert.match(appStorage.code, /fun saveLocalFolderZipToDownloads/);
+  assert.match(appStorage.code, /fun formatAlbumLinks/);
+  assert.match(filesKt.code, /fun exportSelectedFolderZip/);
+  assert.match(filesKt.code, /fun promptEditFolderTags/);
+  assert.match(filesKt.code, /fun showFolderMoreActionsDialog/);
+  assert.match(filesKt.code, /fun confirmDeleteFolder/);
+  assert.match(filesKt.code, /fun showImgbbAlbumsManagerDialog/);
+  assert.match(filesKt.code, /fun showExportAlbumLinksDialog/);
+  assert.match(gallery.code, /ImgbbAlbumsStore\.formatAlbumLinks/);
+
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
   }

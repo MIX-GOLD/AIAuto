@@ -2410,18 +2410,47 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_height="40dp"
             android:layout_weight="1"
             android:background="@drawable/bg_active_chip"
-            android:text="رفع صورة إلى ImgBB (API)"
+            android:text="اختر صورة (ImgBB)"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnUploadFolderImgbb"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_dark_chip"
+            android:text="رفع العرض (API)"
+            android:textAllCaps="false"
+            android:textColor="#38BDF8"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnManageImgbbAlbums"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_dark_chip"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="الألبومات"
+            android:textAllCaps="false"
+            android:textColor="#93C5FD"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnImgBBSettings"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_dark_chip"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
             android:text="مفتاح API"
             android:textAllCaps="false"
             android:textColor="#F4F4F5"
@@ -2487,66 +2516,127 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:padding="12dp"
         android:visibility="gone">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvFolderTitleHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="مجلد Pixiv"
+            android:textColor="#F4F4F5"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvFolderTitleHeader"
-                android:layout_width="0dp"
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:text="مجلد Pixiv"
-                android:textColor="#F4F4F5"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnCreateImgbbAlbum"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_active_chip"
-                android:minWidth="0dp"
-                android:paddingHorizontal="10dp"
-                android:text="ألبوم ImgBB"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnGenerateFolderAiTags"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="وسوم AI"
+                    android:textAllCaps="false"
+                    android:textColor="#38BDF8"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnRenameFolder"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_dark_chip"
-                android:minWidth="0dp"
-                android:paddingHorizontal="10dp"
-                android:text="تعديل"
-                android:textAllCaps="false"
-                android:textColor="#E4E4E7"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCreateImgbbAlbum"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_active_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="ألبوم ImgBB"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnCopyFolderTags"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_dark_chip"
-                android:minWidth="0dp"
-                android:paddingHorizontal="10dp"
-                android:text="نسخ الوسوم"
-                android:textAllCaps="false"
-                android:textColor="#93C5FD"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnExportFolderZip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="تصدير ZIP"
+                    android:textAllCaps="false"
+                    android:textColor="#34D399"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnEditFolderTags"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="الوسوم"
+                    android:textAllCaps="false"
+                    android:textColor="#F4F4F5"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnRenameFolder"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="تعديل"
+                    android:textAllCaps="false"
+                    android:textColor="#E4E4E7"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCopyFolderTags"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="نسخ"
+                    android:textAllCaps="false"
+                    android:textColor="#93C5FD"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnFolderMoreActions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="المزيد"
+                    android:textAllCaps="false"
+                    android:textColor="#FBBF24"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <TextView
             android:id="@+id/tvFolderAuthorHeader"
@@ -2789,15 +2879,31 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textSize="12sp" />
 
         <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnLightboxImgbb"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_dark_chip"
+            android:minWidth="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="رفع لـ ImgBB"
+            android:textAllCaps="false"
+            android:textColor="#38BDF8"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnLightboxDownload"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:background="@drawable/bg_active_chip"
+            android:minWidth="0dp"
             android:paddingHorizontal="12dp"
-            android:text="تحميل / رفع"
+            android:text="حفظ الصورة"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <ImageView
@@ -3186,9 +3292,22 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="يستخدم OpenRouter والنموذج المجاني فقط لفهم محتوى الصور واستخراج وسوم أدق. تُرسل الصور إلى مزود خارجي."
+                    android:text="يستخدم OpenRouter لتحليل الصور واستخراج وسوم إنجليزية أدق أو اختيار نموذج رؤية مجاني/مخصص."
                     android:textColor="#A1A1AA"
                     android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvOpenRouterStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_dark_chip"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="7dp"
+                    android:text="الحالة: غير مفعّل · النموذج: openrouter/free"
+                    android:textColor="#93C5FD"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnOpenRouterApiKey"
@@ -3201,6 +3320,38 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnOpenRouterModel"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_dark_chip"
+                        android:text="نموذج الرؤية AI"
+                        android:textAllCaps="false"
+                        android:textColor="#E4E4E7"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnOpenRouterTest"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_dark_chip"
+                        android:text="اختبار الاتصال"
+                        android:textAllCaps="false"
+                        android:textColor="#38BDF8"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Guided keyboard setup -->
@@ -6364,13 +6515,27 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:id="@+id/btnOptionsChooseFolder"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_gradient_download"
                 android:text="اختيار مجلد الحفظ"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnOptionsImgbb"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_dark_chip"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="رفع ImgBB"
+                android:textAllCaps="false"
+                android:textColor="#38BDF8"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.AppCompatButton
@@ -6379,8 +6544,8 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:layout_height="44dp"
                 android:background="@drawable/bg_dark_chip"
                 android:minWidth="0dp"
-                android:paddingHorizontal="14dp"
-                android:text="تحميل ZIP"
+                android:paddingHorizontal="12dp"
+                android:text="ZIP"
                 android:textAllCaps="false"
                 android:textColor="#F4F4F5"
                 android:textSize="12sp"
