@@ -53,7 +53,7 @@ export const AI_HANDOFF_PROMPT = `# OfoqSmart (أفق الذكي) — Android AP
 `;
 
 export const GITHUB_WORKFLOW_YAML = `name: Build OfoqSmart APK
-run-name: Build OfoqSmart v3.0.\${{ github.run_number - 7 }}
+run-name: Build OfoqSmart v${ANDROID_VERSION_NAME}
 
 on:
   push:
@@ -113,12 +113,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION_PATCH=$((GITHUB_RUN_NUMBER - 7))
-          if [ "$VERSION_PATCH" -lt 2 ]; then VERSION_PATCH=2; fi
-          VERSION_NAME="3.0.$VERSION_PATCH"
-          echo "OFOQ_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
-          echo "Automatic OfoqSmart version: $VERSION_NAME"
-
       - name: Decode and validate permanent signing keystore
         shell: bash
         env:
@@ -214,7 +208,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OfoqSmart-APK-v3.0.\${{ github.run_number - 7 }}
+          name: OfoqSmart-APK-v${ANDROID_VERSION_NAME}
           if-no-files-found: error
           path: |
             app/build/outputs/apk/debug/OfoqSmart-v*.apk
