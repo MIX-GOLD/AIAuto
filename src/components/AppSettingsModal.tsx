@@ -18,20 +18,38 @@ import {
   IMGBB_HISTORY_STORAGE_KEY,
   buildDebugSummaryText,
   exportAppBackupJson,
+  loadGalleryPreferencesFromStorage,
   loadImgbbHistoryFromStorage,
   parseAppBackupJson,
+  saveGalleryPreferencesToStorage,
+  type RestoredAppBackup,
   type UserAppSettings,
 } from '../utils/appSettings';
 import {
   loadImgbbAlbumsFromStorage,
   saveImgbbAlbumsToStorage,
 } from '../utils/imgbbClient';
+import {
+  loadAiCleanedLogFromStorage,
+  loadBookmarksFromStorage,
+  loadHistoryFromStorage,
+  loadRecentClosedFromStorage,
+  saveAiCleanedLogToStorage,
+  saveBookmarksToStorage,
+  saveHistoryToStorage,
+  saveRecentClosedFromStorage,
+} from '../utils/browserData';
+import {
+  loadPixivFoldersFromStorage,
+  savePixivFoldersToStorage,
+} from '../utils/pixivAutoFolder';
 
 interface AppSettingsModalProps {
   settings: UserAppSettings;
   onUpdateSettings: (next: UserAppSettings) => void;
   aiAutoCleanEnabled?: boolean;
   onToggleAiAutoClean?: () => void;
+  onBackupRestored?: (restored: RestoredAppBackup) => void;
   onOpenMobileApp: () => void;
   onClose: () => void;
 }
@@ -41,6 +59,7 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
   onUpdateSettings,
   aiAutoCleanEnabled = false,
   onToggleAiAutoClean,
+  onBackupRestored,
   onOpenMobileApp,
   onClose,
 }) => {
@@ -50,9 +69,16 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
-  const [imgbbCount, setImgbbCount] = useState<number>(
-    () => loadImgbbHistoryFromStorage().length,
-  );
+  const [backupCounts, setBackupCounts] = useState(() => ({
+    imgbbHistory: loadImgbbHistoryFromStorage().length,
+    imgbbAlbums: loadImgbbAlbumsFromStorage().length,
+    folders: loadPixivFoldersFromStorage().length,
+    bookmarks: loadBookmarksFromStorage().length,
+    visits: loadHistoryFromStorage().length,
+    recentClosed: loadRecentClosedFromStorage().length,
+    aiCleanedLog: loadAiCleanedLogFromStorage().length,
+  }));
+  const imgbbCount = backupCounts.imgbbHistory;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -102,15 +128,34 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
     }
   };
 
+  const refreshBackupCounts = () => {
+    setBackupCounts({
+      imgbbHistory: loadImgbbHistoryFromStorage().length,
+      imgbbAlbums: loadImgbbAlbumsFromStorage().length,
+      folders: loadPixivFoldersFromStorage().length,
+      bookmarks: loadBookmarksFromStorage().length,
+      visits: loadHistoryFromStorage().length,
+      recentClosed: loadRecentClosedFromStorage().length,
+      aiCleanedLog: loadAiCleanedLogFromStorage().length,
+    });
+  };
+
   const handleExportBackup = () => {
     setBackupNotice(null);
-    const history = loadImgbbHistoryFromStorage();
-    const albums = loadImgbbAlbumsFromStorage();
+    const imgbbHistory = loadImgbbHistoryFromStorage();
+    const imgbbAlbums = loadImgbbAlbumsFromStorage();
+    const galleryPrefs = loadGalleryPreferencesFromStorage();
+    const folders = loadPixivFoldersFromStorage();
+    const bookmarks = loadBookmarksFromStorage();
+    const visits = loadHistoryFromStorage();
+    const recentClosed = loadRecentClosedFromStorage();
+    const aiCleanedLog = loadAiCleanedLogFromStorage();
     const json = exportAppBackupJson(
       settings,
-      history,
+      imgbbHistory,
       new Date().toISOString(),
-      albums,
+      imgbbAlbums,
+      { galleryPrefs, folders, bookmarks, visits, recentClosed, aiCleanedLog },
     );
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -122,9 +167,10 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    refreshBackupCounts();
     setBackupNotice({
       type: 'success',
-      text: `تم تصدير النسخة الاحتياطية بنجاح (${albums.length} ألبوم + ${history.length} رابط + الإعدادات).`,
+      text: `تم تصدير النسخة الموحدة بنجاح (${imgbbAlbums.length} ألبوم، ${folders.length} مجلد، ${bookmarks.length} إشارة، ${visits.length} زيارة، ${imgbbHistory.length} رابط ImgBB، ${aiCleanedLog.length} سجل تنظيف).`,
     });
   };
 
@@ -146,18 +192,39 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
             IMGBB_HISTORY_STORAGE_KEY,
             JSON.stringify(restored.imgbbHistory),
           );
-          if (restored.imgbbAlbums.length > 0) {
-            saveImgbbAlbumsToStorage(restored.imgbbAlbums);
-          } else {
-            localStorage.removeItem(IMGBB_ALBUMS_STORAGE_KEY);
+          if (restored.presentSections.galleryPrefs && restored.galleryPrefs) {
+            saveGalleryPreferencesToStorage(restored.galleryPrefs);
+          }
+          if (restored.presentSections.imgbbAlbums) {
+            if (restored.imgbbAlbums.length > 0) {
+              saveImgbbAlbumsToStorage(restored.imgbbAlbums);
+            } else {
+              localStorage.removeItem(IMGBB_ALBUMS_STORAGE_KEY);
+            }
+          }
+          if (restored.presentSections.folders) {
+            savePixivFoldersToStorage(restored.folders);
+          }
+          if (restored.presentSections.bookmarks) {
+            saveBookmarksToStorage(restored.bookmarks);
+          }
+          if (restored.presentSections.visits) {
+            saveHistoryToStorage(restored.visits);
+          }
+          if (restored.presentSections.recentClosed) {
+            saveRecentClosedFromStorage(restored.recentClosed);
+          }
+          if (restored.presentSections.aiCleanedLog) {
+            saveAiCleanedLogToStorage(restored.aiCleanedLog);
           }
         } catch {
           // Ignore storage error
         }
-        setImgbbCount(restored.imgbbHistory.length);
+        onBackupRestored?.(restored);
+        refreshBackupCounts();
         setBackupNotice({
           type: 'success',
-          text: `تمت استعادة الإعدادات و${restored.imgbbAlbums.length} ألبوم و${restored.imgbbHistory.length} رابط من النسخة الاحتياطية دون فقدان البيانات.`,
+          text: `تمت استعادة النسخة بنجاح: الإعدادات، ${restored.imgbbAlbums.length} ألبوم، ${restored.folders.length} مجلد، ${restored.bookmarks.length} إشارة، ${restored.visits.length} زيارة، ${restored.imgbbHistory.length} رابط ImgBB، ${restored.aiCleanedLog.length} سجل تنظيف.`,
         });
       } catch (err) {
         setBackupNotice({
@@ -520,9 +587,32 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   <span>النسخ الاحتياطي ونقل البيانات قبل التحديث</span>
                 </div>
                 <p className="text-xs leading-relaxed text-zinc-300">
-                  صدّر نسخة JSON تضم إعداداتك وسجل روابط ImgBB المحفوظة لاستعادتها
-                  بضغطة واحدة بعد أي تحديث أو تثبيت على جهاز جديد.
+                  صدّر نسخة JSON موحدة متوافقة مع الويب والأندرويد تضم إعداداتك وتفضيلات المعرض وألبومات وروابط ImgBB والمجلدات والإشارات والسجل والتبويبات المغلقة وسجل تنظيف AI.
                 </p>
+
+                <div
+                  data-testid="backup-counts-summary"
+                  className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#11131B] p-2.5 text-[11px] text-zinc-300 sm:grid-cols-3"
+                >
+                  {[
+                    { label: 'ألبومات ImgBB', value: backupCounts.imgbbAlbums },
+                    { label: 'روابط ImgBB', value: backupCounts.imgbbHistory },
+                    { label: 'المجلدات', value: backupCounts.folders },
+                    { label: 'الإشارات', value: backupCounts.bookmarks },
+                    { label: 'السجل', value: backupCounts.visits },
+                    { label: 'تنظيف AI', value: backupCounts.aiCleanedLog },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between gap-2 rounded-lg bg-[#181C27]/80 px-2.5 py-1.5"
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <strong dir="ltr" className="font-mono text-white tabular-nums">
+                        {item.value}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button

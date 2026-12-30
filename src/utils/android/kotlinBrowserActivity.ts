@@ -3004,7 +3004,7 @@ class BrowserActivity : AppCompatActivity() {
                             connectTimeout = 5000
                             readTimeout = 5000
                             instanceFollowRedirects = true
-                            setRequestProperty("User-Agent", "OfoqSmart/3.0.7")
+                            setRequestProperty("User-Agent", "OfoqSmart/3.0.8")
                             setRequestProperty("Referer", "https://www.pixiv.net/")
                         }
                         try {
@@ -3031,7 +3031,7 @@ class BrowserActivity : AppCompatActivity() {
                             connectTimeout = 5000
                             readTimeout = 5000
                             instanceFollowRedirects = true
-                            setRequestProperty("User-Agent", "OfoqSmart/3.0.7")
+                            setRequestProperty("User-Agent", "OfoqSmart/3.0.8")
                         }
                         var code = try {
                             conn.responseCode
@@ -3044,7 +3044,7 @@ class BrowserActivity : AppCompatActivity() {
                                 connectTimeout = 5000
                                 readTimeout = 5000
                                 instanceFollowRedirects = true
-                                setRequestProperty("User-Agent", "OfoqSmart/3.0.7")
+                                setRequestProperty("User-Agent", "OfoqSmart/3.0.8")
                             }
                             code = try {
                                 conn.responseCode

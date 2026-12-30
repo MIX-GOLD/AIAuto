@@ -122,6 +122,109 @@ test('parseAppBackupJson rejects invalid JSON or unsupported schemaVersion', () 
   );
 });
 
+test('exportAppBackupJson and parseAppBackupJson round-trip unified schemaVersion 2 and import Android backups', () => {
+  const json = exportAppBackupJson(
+    { defaultGoogleMode: 'images', autoOpenPastedUrl: true },
+    [
+      {
+        id: 'img1',
+        title: 'art',
+        url: 'https://i.ibb.co/demo/art.png',
+        displayUrl: 'https://i.ibb.co/demo/art.png',
+        viewerUrl: 'https://ibb.co/img1',
+        thumbUrl: 'https://i.ibb.co/demo/art.png',
+      },
+    ],
+    '2026-12-29T16:00:00.000Z',
+    [
+      {
+        id: 'alb1',
+        title: 'My Album',
+        imgbbAlbumUrl: 'https://ibb.co/album/alb1',
+        description: 'desc',
+        privacy: 'public',
+        createdAt: 1700000000000,
+        updatedAt: 1700000000000,
+      },
+    ],
+    {
+      galleryPrefs: {
+        ...DEFAULT_GALLERY_PREFERENCES,
+        columnCount: 4,
+        viewLayout: 'masonry',
+      },
+      folders: [
+        {
+          id: 'fld1',
+          title: 'Pixiv Folder',
+          safeDirName: 'Pixiv Folder',
+          sourceUrl: 'https://www.pixiv.net/artworks/12345',
+          tags: ['anime', 'portrait'],
+          images: [{ id: 'p1', url: 'https://i.pximg.net/img-original/1.png' }],
+          createdAt: 1700000000000,
+          updatedAt: 1700000001000,
+        },
+      ],
+      bookmarks: [
+        { id: 'bm1', title: 'Pixiv', url: 'https://www.pixiv.net/', createdAt: 1700000000000 },
+      ],
+      visits: [
+        { id: 'v1', title: 'Artwork', url: 'https://www.pixiv.net/artworks/12345', visitedAt: 1700000000000 },
+      ],
+      recentClosed: [
+        { id: 'r1', title: 'Closed', queryInput: '', mode: 'web', kind: 'website', url: 'https://example.com/', closedAt: 1700000000000 },
+      ],
+      aiCleanedLog: [
+        { id: 'c1', title: 'Deleted work', url: 'https://www.pixiv.net/artworks/999', reason: 'removed', cleanedAt: 1700000000000 },
+      ],
+    },
+  );
+
+  const rawObj = JSON.parse(json);
+  assert.equal(rawObj.schemaVersion, 2);
+  assert.equal(rawObj.versionName, APP_BUILD_METADATA.androidVersionName);
+  assert.equal(rawObj.versionCode, APP_BUILD_METADATA.androidVersionCode);
+
+  const restored = parseAppBackupJson(json);
+  assert.equal(restored.schemaVersion, 2);
+  assert.equal(restored.galleryPrefs?.columnCount, 4);
+  assert.equal(restored.imgbbAlbums.length, 1);
+  assert.equal(restored.folders.length, 1);
+  assert.equal(restored.bookmarks.length, 1);
+  assert.equal(restored.visits.length, 1);
+  assert.equal(restored.recentClosed.length, 1);
+  assert.equal(restored.aiCleanedLog.length, 1);
+  assert.equal(restored.presentSections.folders, true);
+  assert.equal(restored.presentSections.bookmarks, true);
+  assert.equal(restored.presentSections.aiCleanedLog, true);
+
+  // Legacy Android JSON backup (no schemaVersion, string timestamps, missing ids)
+  const androidLegacy = JSON.stringify({
+    appId: 'com.ofoq.imagedownloader',
+    versionName: '3.0.7',
+    homeMode: 'images',
+    bookmarks: [
+      { title: 'Saved', url: 'https://www.pixiv.net/bookmarks', createdAt: '2026-12-29 10:00' },
+      { title: 'Unsafe', url: 'javascript:alert(1)', createdAt: '2026-12-29 10:01' },
+    ],
+    visits: [
+      { title: 'Visited', url: 'https://example.org/page', visitedAt: '2026-12-29 10:02' },
+    ],
+    recentClosed: [
+      { title: 'Tab', url: 'https://example.com/tab', closedAt: '10:03' },
+    ],
+    aiCleanedLog: [
+      { title: 'Dead Artwork', url: 'https://www.pixiv.net/artworks/404', reason: 'HTTP 404', cleanedAt: '2026-12-29 10:05' },
+    ],
+  });
+  const fromAndroid = parseAppBackupJson(androidLegacy);
+  assert.equal(fromAndroid.settings.defaultGoogleMode, 'images');
+  assert.equal(fromAndroid.bookmarks.length, 1);
+  assert.equal(fromAndroid.visits.length, 1);
+  assert.equal(fromAndroid.recentClosed.length, 1);
+  assert.equal(fromAndroid.aiCleanedLog.length, 1);
+});
+
 test('buildDebugSummaryText includes version, Android applicationId, signing alias, and storage keys', () => {
   const text = buildDebugSummaryText({
     origin: 'https://ofoq.example.com',

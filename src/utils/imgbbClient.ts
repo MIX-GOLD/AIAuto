@@ -279,8 +279,8 @@ export function sanitizeImgbbAlbums(input: unknown): ImgbbAlbum[] {
       title,
       description: sanitizeImgbbAlbumDescription(rec.description),
       privacy: sanitizeImgbbAlbumPrivacy(rec.privacy),
-      imgbbAlbumUrl: sanitizeSafeHttpUrl(rec.imgbbAlbumUrl),
-      sourceFolderKey: sanitizeSourceFolderKey(rec.sourceFolderKey),
+      imgbbAlbumUrl: sanitizeSafeHttpUrl(rec.imgbbAlbumUrl ?? rec.albumUrl),
+      sourceFolderKey: sanitizeSourceFolderKey(rec.sourceFolderKey ?? rec.sourceKey),
       createdAt,
       updatedAt,
     };

@@ -3727,10 +3727,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_dark_chip"
-                        android:text="نسخ السجل (JSON)"
+                        android:text="تصدير نسخة كاملة (JSON)"
                         android:textAllCaps="false"
                         android:textColor="#F4F4F5"
-                        android:textSize="12sp" />
+                        android:textSize="11.5sp" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatButton
@@ -3739,7 +3739,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:layout_height="42dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_dark_chip"
-                    android:text="استعادة JSON من الحافظة"
+                    android:text="استعادة نسخة كاملة (JSON ملف أو حافظة)"
                     android:textAllCaps="false"
                     android:textColor="#F4F4F5"
                     android:textSize="12sp" />

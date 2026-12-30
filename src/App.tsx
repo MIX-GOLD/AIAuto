@@ -2334,6 +2334,13 @@ export default function App() {
           onUpdateSettings={handleUpdateSettings}
           aiAutoCleanEnabled={aiAutoCleanEnabled}
           onToggleAiAutoClean={handleToggleAiAutoClean}
+          onBackupRestored={(restored) => {
+            if (restored.presentSections.folders) setPixivFolders(restored.folders);
+            if (restored.presentSections.bookmarks) setBookmarks(restored.bookmarks);
+            if (restored.presentSections.visits) setHistory(restored.visits);
+            if (restored.presentSections.recentClosed) setRecentClosed(restored.recentClosed);
+            if (restored.presentSections.aiCleanedLog) setAiCleanedLog(restored.aiCleanedLog);
+          }}
           onOpenMobileApp={() => setIsMobileAppModalOpen(true)}
           onClose={() => setIsSettingsModalOpen(false)}
         />
