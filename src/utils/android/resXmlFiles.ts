@@ -40,11 +40,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#1E1F26" />
-    <corners android:radius="18dp" />
+    <solid android:color="#23252F" />
+    <corners android:radius="16dp" />
     <stroke
         android:width="1dp"
-        android:color="#2A2C37" />
+        android:color="#27272A" />
 </shape>
 `,
   },
@@ -56,11 +56,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#252732" />
+    <solid android:color="#22242E" />
     <corners android:radius="10dp" />
     <stroke
         android:width="1dp"
-        android:color="#343746" />
+        android:color="#3F3F46" />
 </shape>
 `,
   },
@@ -500,10 +500,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <gradient
-        android:angle="180"
-        android:endColor="#0891B2"
-        android:startColor="#2563EB" />
-    <corners android:radius="12dp" />
+        android:angle="0"
+        android:endColor="#2563EB"
+        android:startColor="#0891B2" />
+    <corners android:radius="24dp" />
 </shape>
 `,
   },
@@ -1698,7 +1698,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="54dp"
-        android:background="#12141C"
+        android:background="#181920"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="8dp">
@@ -2162,7 +2162,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#15161D"
+        android:background="#181920"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
@@ -5971,7 +5971,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#15161D"
+    android:background="#181920"
     android:layoutDirection="rtl">
 
     <LinearLayout
@@ -6525,7 +6525,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#15161D"
+    android:background="#181920"
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
@@ -6534,7 +6534,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true"
-        android:background="#15161D">
+        android:background="#181920">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -6760,7 +6760,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#15161D"
+        android:background="#14151B"
         android:elevation="8dp"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
@@ -7255,7 +7255,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#171820" />
+    <solid android:color="#181920" />
     <corners android:radius="12dp" />
 </shape>
 `,
@@ -7268,11 +7268,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#191B23" />
+    <solid android:color="#23252F" />
     <corners android:radius="12dp" />
     <stroke
         android:width="2dp"
-        android:color="#38BDF8" />
+        android:color="#0EA5E9" />
 </shape>
 `,
   },
@@ -7374,7 +7374,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#20222C" />
+    <solid android:color="#23252F" />
     <corners android:radius="12dp" />
     <stroke
         android:width="1dp"
@@ -7618,6 +7618,275 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:strokeLineJoin="round"
         android:pathData="M5,15H4a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2h9a2,2 0,0 1,2 2v1" />
 </vector>
+`,
+  },
+  {
+    id: 'ic-arrow-left',
+    filename: 'ic_arrow_left.xml',
+    repoPath: 'app/src/main/res/drawable/ic_arrow_left.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M19,12H5M12,19l-7,-7l7,-7"
+        android:strokeColor="#D4D4D8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.0" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-eye-off',
+    filename: 'ic_eye_off.xml',
+    repoPath: 'app/src/main/res/drawable/ic_eye_off.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10.73,5.08A10.43,10.43 0,0 1,12 5c7,0 10,7 10,7a13.16,13.16 0,0 1,-1.67 2.68M6.61,6.61A13.53,13.53 0,0 0,2 12s3,7 10,7a9.74,9.74 0,0 0,5.39 -1.61M9.88,9.88a3,3 0,1 0,4.24 4.24M2,2l20,20"
+        android:strokeColor="#D4D4D8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-folder-open',
+    filename: 'ic_folder_open.xml',
+    repoPath: 'app/src/main/res/drawable/ic_folder_open.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="m6,14l1.5,-2.9A2,2 0,0 1,9.24 10H20a2,2 0,0 1,1.94 2.5l-1.54,6a2,2 0,0 1,-1.95 1.5H4a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2h3.9a2,2 0,0 1,1.69 0.9l0.81,1.2a2,2 0,0 0,1.67 0.9H18a2,2 0,0 1,2 2v2"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-sd-card',
+    filename: 'ic_sd_card.xml',
+    repoPath: 'app/src/main/res/drawable/ic_sd_card.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M22,12H2M5.45,5.11L2,12v6a2,2 0,0 0,2 2h16a2,2 0,0 0,2 -2v-6l-3.45,-6.89A2,2 0,0 0,16.76 4H7.24a2,2 0,0 0,-1.79 1.11zM6,16h0.01M10,16h0.01"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-folder-plus',
+    filename: 'ic_folder_plus.xml',
+    repoPath: 'app/src/main/res/drawable/ic_folder_plus.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M20,20a2,2 0,0 0,2 -2V8a2,2 0,0 0,-2 -2h-7.9a2,2 0,0 1,-1.69 -0.9L9.6,3.9A2,2 0,0 0,7.93 3H4a2,2 0,0 0,-2 2v13a2,2 0,0 0,2 2Z"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,10v6M9,13h6"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-file-archive',
+    filename: 'ic_file_archive.xml',
+    repoPath: 'app/src/main/res/drawable/ic_file_archive.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,12v-1M10,18v-2M10,7V6M14,2v4a2,2 0,0 0,2 2h4M15.5,22H18a2,2 0,0 0,2 -2V7l-5,-5H6a2,2 0,0 0,-2 2v16a2,2 0,0 0,0.27 1"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,22a2,2 0,1 0,0 -4a2,2 0,0 0,0 4z"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-upload-cloud',
+    filename: 'ic_upload_cloud.xml',
+    repoPath: 'app/src/main/res/drawable/ic_upload_cloud.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M21,15v4a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2v-4M17,8l-5,-5l-5,5M12,3v12"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-folder-ofoq',
+    filename: 'ic_folder_ofoq.xml',
+    repoPath: 'app/src/main/res/drawable/ic_folder_ofoq.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M20,20a2,2 0,0 0,2 -2V8a2,2 0,0 0,-2 -2h-7.9a2,2 0,0 1,-1.69 -0.9L9.6,3.9A2,2 0,0 0,7.93 3H4a2,2 0,0 0,-2 2v13a2,2 0,0 0,2 2Z"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-pin',
+    filename: 'ic_pin.xml',
+    repoPath: 'app/src/main/res/drawable/ic_pin.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,17v5M9,10.76a2,2 0,0 1,-1.11 1.79l-1.78,0.9A2,2 0,0 0,5 15.24V16a1,1 0,0 0,1 1h12a1,1 0,0 0,1 -1v-0.76a2,2 0,0 0,-1.11 -1.79l-1.78,-0.9A2,2 0,0 1,15 10.76V7a1,1 0,0 1,1 -1 2,2 0,0 0,0 -4H8a2,2 0,0 0,0 4 1,1 0,0 1,1 1z"
+        android:strokeColor="#D4D4D8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.0" />
+</vector>
+`,
+  },
+  {
+    id: 'bg-save-sheet-surface',
+    filename: 'bg_save_sheet_surface.xml',
+    repoPath: 'app/src/main/res/drawable/bg_save_sheet_surface.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#181920" />
+    <corners
+        android:topLeftRadius="24dp"
+        android:topRightRadius="24dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#27272A" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-save-card-default',
+    filename: 'bg_save_card_default.xml',
+    repoPath: 'app/src/main/res/drawable/bg_save_card_default.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#23252F" />
+    <corners android:radius="16dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#27272A" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-save-card-selected',
+    filename: 'bg_save_card_selected.xml',
+    repoPath: 'app/src/main/res/drawable/bg_save_card_selected.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#660B4F6C" />
+    <corners android:radius="16dp" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#0EA5E9" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-save-cta-pill',
+    filename: 'bg_save_cta_pill.xml',
+    repoPath: 'app/src/main/res/drawable/bg_save_cta_pill.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="#0891B2"
+        android:endColor="#2563EB" />
+    <corners android:radius="28dp" />
+</shape>
 `,
   },
 ];

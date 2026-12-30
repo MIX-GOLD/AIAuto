@@ -2,7 +2,7 @@ import type { AndroidSourceFile } from '../androidTemplateFiles';
 
 export const ANDROID_REPO_NAME = 'ofoq-smart-apk';
 export const ANDROID_APP_RELEASE_NAME = 'OfoqSmart';
-export const ANDROID_VERSION_NAME = '3.1.5';
+export const ANDROID_VERSION_NAME = '3.1.6';
 export const ANDROID_VERSION_CODE_BASE = 3000;
 export const ANDROID_ZIP_FILENAME = 'OfoqSmart-Android.zip';
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/build-apk.yml';
@@ -374,12 +374,20 @@ export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ofoq_bg">#0B0D13</color>
-    <color name="ofoq_surface">#12141C</color>
-    <color name="ofoq_card">#1B1F2C</color>
+    <color name="ofoq_surface">#181920</color>
+    <color name="ofoq_footer">#14151B</color>
+    <color name="ofoq_card">#23252F</color>
+    <color name="ofoq_card_selected">#660B4F6C</color>
+    <color name="ofoq_input">#121318</color>
+    <color name="ofoq_border">#27272A</color>
+    <color name="ofoq_border_subtle">#3F3F46</color>
     <color name="ofoq_primary">#2563EB</color>
-    <color name="ofoq_accent">#38BDF8</color>
+    <color name="ofoq_cyan">#0891B2</color>
+    <color name="ofoq_accent">#0EA5E9</color>
+    <color name="ofoq_sky">#38BDF8</color>
+    <color name="ofoq_purple">#C084FC</color>
     <color name="ofoq_text">#F4F4F5</color>
-    <color name="ofoq_muted">#94A3B8</color>
+    <color name="ofoq_muted">#A1A1AA</color>
 </resources>
 `,
   },
@@ -443,7 +451,7 @@ export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
 }
 
 val githubRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val generatedVersionCode = maxOf(3015, 3000 + githubRunNumber)
+val generatedVersionCode = maxOf(3016, 3000 + githubRunNumber)
 val stableKeystorePath = System.getenv("OFOQ_KEYSTORE_PATH")
     ?.takeIf { it.isNotBlank() }
     ?: throw GradleException("OFOQ_KEYSTORE_PATH is required. Build with the permanent OfoqSmart signing keystore.")
