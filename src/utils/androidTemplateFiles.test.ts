@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.4');
+  assert.equal(ANDROID_VERSION_NAME, '3.1.5');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.4/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.4/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.1\.5/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.5/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.1.5 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.4"/);
-  assert.match(buildGradle.code, /maxOf\(3014,/);
+  assert.match(buildGradle.code, /versionName = "3\.1\.5"/);
+  assert.match(buildGradle.code, /maxOf\(3015,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.4/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.5/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.4/);
+  assert.match(browser.code, /OfoqSmart\/3\.1\.5/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -532,7 +532,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Train
   assert.match(filterXml.code, /android:text="العرض:"/);
   assert.match(filterXml.code, /android:text="الارتفاع:"/);
   assert.match(filterXml.code, /android:textDirection="ltr"/);
-  assert.match(downloadOptsXml.code, /قالب \(\{site\}_\{date\}_\{n\}\)/);
+  assert.match(downloadOptsXml.code, /قالب \(&#x202A;\{site\}_\{date\}_\{n\}&#x202C;\)/);
   assert.match(downloadOptsXml.code, /android:textDirection="ltr"/);
   assert.match(gallery.code, /fun extractUrlTokenChips/);
   assert.match(gallery.code, /fun matchesUrlToken/);
@@ -583,7 +583,6 @@ test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Train
   assert.match(gallery.code, /private fun applyDarkDialogButtonContrast\(/);
   assert.doesNotMatch(gallery.code, /tryStartPendingKeyboardTypingContinued/);
   assert.match(gallery.code, /applyDarkDialogButtonContrast\(editor\)/);
-  assert.match(gallery.code, /applyDarkDialogButtonContrast\(accDialog\)/);
   assert.match(browser.code, /private fun showBrowserStatusNotice\(/);
   assert.match(browser.code, /activeStatusToast\?\.cancel\(\)/);
 
@@ -600,6 +599,25 @@ test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Train
   assert.match(settingsXml.code, /btnAiQualityLowest/);
   assert.match(settings.code, /refreshAiQualityButtons/);
   assert.match(settings.code, /put\("aiAutoQualityMode", aiAutoQualityMode\)/);
+
+  // Side-by-Side Web vs Android Parity Fixes (v3.1.5):
+  // 1) Pixiv active artwork ID scoping & Data-Saver square-thumb protection
+  const downloadOptionsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_download_options.xml');
+  assert.ok(downloadOptionsXml);
+  assert.match(gallery.code, /private fun extractPixivArtworkId\(/);
+  assert.match(gallery.code, /private fun isPixivSquareThumb\(/);
+  assert.match(gallery.code, /isPixivArtworkImageUrl\(it, activeArtworkId\)/);
+  assert.match(browser.code, /var preferLowQuality = /);
+  assert.match(browser.code, /urlsObj\.regular \|\| urlsObj\.small \|\| urlsObj\.original/);
+  // 2) BiDi LTR isolates for mixed Arabic/English strings & clean notice hide before options sheet
+  assert.match(downloadOptionsXml.code, /&#x202A;\{site\}_\{date\}_\{n\}&#x202C;/);
+  assert.match(gallery.code, /\\u202AWebImage\\u202C مستقل داخل \\u202ADownloads\\u202C/);
+  assert.match(gallery.code, /\\u202AAPI\\u202C مباشر أو ألبوم متصفح/);
+  assert.match(gallery.code, /hideAiTaskStrip\(\)\s*\n\s*showDownloadOptionsDialog\(targets\)/);
+  // 3) Inline non-overlapping custom filename fallback when KeyboardTapAccessibilityService is off
+  assert.doesNotMatch(gallery.code, /applyDarkDialogButtonContrast\(accDialog\)/);
+  assert.match(gallery.code, /val preparedPrefix = autoTypedPrefix\.replace/);
+  assert.match(gallery.code, /تفعيل نقر الكيبورد الفعلي \(اختياري\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);

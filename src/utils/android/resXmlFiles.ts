@@ -6681,8 +6681,9 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="قالب ({site}_{date}_{n})"
+                android:text="قالب (&#x202A;{site}_{date}_{n}&#x202C;)"
                 android:textColor="#F4F4F5"
+                android:textDirection="rtl"
                 android:textSize="13sp" />
 
             <ImageButton
