@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.7');
+  assert.equal(ANDROID_VERSION_NAME, '3.1.8');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.7/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.7/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.1\.8/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.8/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.7 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.1.8 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.7"/);
-  assert.match(buildGradle.code, /maxOf\(3017,/);
+  assert.match(buildGradle.code, /versionName = "3\.1\.8"/);
+  assert.match(buildGradle.code, /maxOf\(3018,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.7 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.7/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.8/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.7 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.7/);
+  assert.match(browser.code, /OfoqSmart\/3\.1\.8/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -664,6 +664,37 @@ test('Android ZIP archive includes OfoqSmart v3.1.7 features, Smart Brain, Train
   assert.match(gallery.code, /llGalleryStatsStrip\.visibility = if \(showStrip\)/);
   assert.match(gallery.code, /holder\.tvTypeSize\.text = fmtLabel/);
   assert.match(gallery.code, /holder\.tvOrderNo\.visibility = View\.GONE/);
+
+  // Step 2: Exact Web DownloadOptionsSheet Parity (v3.1.8)
+  const optsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_download_options.xml');
+  const optsRowSel = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_options_row_selected.xml');
+  const optsCtaPrimary = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_options_cta_primary.xml');
+  const optsCtaZip = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_options_cta_zip.xml');
+  const optsCtaImgbb = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_options_cta_imgbb.xml');
+  const icListOrdered = ANDROID_SOURCE_FILES.find((f) => f.filename === 'ic_list_ordered.xml');
+  const icGauge = ANDROID_SOURCE_FILES.find((f) => f.filename === 'ic_gauge.xml');
+  const bgSheetHandle = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_sheet_handle.xml');
+  const bgRadioSel = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_radio_selected.xml');
+  const bgRadioUnsel = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_radio_unselected.xml');
+  assert.ok(optsXml && optsRowSel && optsCtaPrimary && optsCtaZip && optsCtaImgbb);
+  assert.ok(icListOrdered && icGauge && bgSheetHandle && bgRadioSel && bgRadioUnsel);
+  assert.match(optsXml.code, /@drawable\/bg_save_sheet_surface/);
+  assert.match(optsXml.code, /@drawable\/bg_sheet_handle/);
+  assert.match(optsXml.code, /id="@\+id\/tvOptionsTargetCount"/);
+  assert.match(optsXml.code, /@drawable\/ic_list_ordered/);
+  assert.match(optsXml.code, /@drawable\/ic_gauge/);
+  assert.match(optsXml.code, /@drawable\/bg_options_cta_primary/);
+  assert.match(optsXml.code, /@drawable\/bg_options_cta_zip/);
+  assert.match(optsXml.code, /@drawable\/bg_options_cta_imgbb/);
+  assert.match(optsXml.code, /رفع إلى ImgBB والحصول على الروابط/);
+  assert.match(optsRowSel.code, /#660B4F6C/);
+  assert.match(optsRowSel.code, /#0EA5E9/);
+  assert.match(optsCtaPrimary.code, /#4F46E5/);
+  assert.match(optsCtaPrimary.code, /#2563EB/);
+  assert.match(gallery.code, /setBackgroundDrawable\(ColorDrawable\(Color\.TRANSPARENT\)\)/);
+  assert.match(gallery.code, /R\.drawable\.bg_options_row_selected/);
+  assert.match(gallery.code, /R\.drawable\.bg_radio_selected/);
+  assert.match(gallery.code, /rowCustom\.performClick\(\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);

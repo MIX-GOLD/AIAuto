@@ -6527,9 +6527,61 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#181920"
+    android:background="@drawable/bg_save_sheet_surface"
     android:layoutDirection="rtl"
     android:orientation="vertical">
+
+    <!-- Web-matched Sheet Header: Back Arrow + Centered Drag Handle + Target Count -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="12dp">
+
+        <ImageButton
+            android:id="@+id/btnOptionsBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="رجوع"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="5dp"
+            android:background="@drawable/bg_sheet_handle" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvOptionsTargetCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="46dp"
+            android:gravity="end"
+            android:text="0 صورة"
+            android:textColor="#A1A1AA"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#CC27272A" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -6542,279 +6594,563 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="16dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/btnOptionsBack"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="رجوع"
-                android:src="@drawable/ic_back" />
-
+            <!-- Section 1: Priority (خيار التحميل) -->
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginBottom="10dp"
                 android:text="خيار التحميل"
-                android:textColor="#C084FC"
-                android:textSize="15sp"
+                android:textAlignment="viewStart"
+                android:textColor="#D8B4FE"
+                android:textSize="14sp"
                 android:textStyle="bold" />
-        </LinearLayout>
 
-        <RadioGroup
-            android:id="@+id/rgPriorityMode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp">
+            <LinearLayout
+                android:id="@+id/rowPriorityOrder"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
 
-            <RadioButton
-                android:id="@+id/rbPriorityOrder"
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_list_ordered" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="أولوية ترتيب الصور"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivRadioPriorityOrder"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowPrioritySpeed"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="12dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_gauge" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="أولوية سرعة التحميل"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivRadioPrioritySpeed"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_selected" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:background="#CC27272A" />
+
+            <!-- Section 2: Filename Mode (اسم الملف) -->
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="أولوية ترتيب الصور"
-                android:textColor="#E4E4E7"
-                android:textSize="13sp" />
+                android:layout_marginBottom="8dp"
+                android:text="اسم الملف"
+                android:textAlignment="viewStart"
+                android:textColor="#D8B4FE"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-            <RadioButton
-                android:id="@+id/rbPrioritySpeed"
+            <LinearLayout
+                android:id="@+id/rowNameDefault"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="أولوية سرعة التحميل"
-                android:textColor="#E4E4E7"
-                android:textSize="13sp" />
-        </RadioGroup>
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_options_row_selected"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="اسم الملف"
-            android:textColor="#C084FC"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-        <RadioButton
-            android:id="@+id/rbNameDefault"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="افتراضي"
-            android:textColor="#F4F4F5"
-            android:textSize="13sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="افتراضي"
+                        android:textAlignment="viewStart"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvPreviewDefault"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="28dp"
-            android:text="202612142113441.jpg ..."
-            android:textColor="#9CA3AF"
-            android:textDirection="ltr"
-            android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/tvPreviewDefault"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:maxLines="1"
+                        android:text="202612142113441.jpg"
+                        android:textAlignment="viewStart"
+                        android:textColor="#A1A1AA"
+                        android:textDirection="ltr"
+                        android:textSize="11sp" />
+                </LinearLayout>
 
-        <RadioButton
-            android:id="@+id/rbNameOriginal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="أصلي (مطابق لصورة الموقع)"
-            android:textColor="#F4F4F5"
-            android:textSize="13sp" />
+                <ImageView
+                    android:id="@+id/ivRadioNameDefault"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="10dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_selected" />
+            </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvPreviewOriginal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="28dp"
-            android:text="p0_master1200.jpg"
-            android:textColor="#9CA3AF"
-            android:textDirection="ltr"
-            android:textSize="11sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/rbNameCustom"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="مخصص"
-                android:textColor="#F4F4F5"
-                android:textSize="13sp" />
-
-            <ImageButton
-                android:id="@+id/btnEditCustomName"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="تعديل مخصص"
-                android:src="@drawable/ic_pencil_cyan" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvPreviewCustom"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="28dp"
-            android:text="prefix1.jpg"
-            android:textColor="#9CA3AF"
-            android:textDirection="ltr"
-            android:textSize="11sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/rbNameTemplate"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="قالب (&#x202A;{site}_{date}_{n}&#x202C;)"
-                android:textColor="#F4F4F5"
-                android:textDirection="rtl"
-                android:textSize="13sp" />
-
-            <ImageButton
-                android:id="@+id/btnEditTemplateName"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="تعديل القالب"
-                android:src="@drawable/ic_pencil_cyan" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvPreviewTemplate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="28dp"
-            android:text="www.pixiv.net_20261214_1.jpg"
-            android:textColor="#9CA3AF"
-            android:textDirection="ltr"
-            android:textSize="11sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="امتداد الملف (.gif .webp .jpg .png)"
-            android:textColor="#C084FC"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <RadioGroup
-            android:id="@+id/rgOutputExt"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp">
-
-            <RadioButton
-                android:id="@+id/rbExtOriginal"
+            <LinearLayout
+                android:id="@+id/rowNameOriginal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="أصلي (مطابق لصورة الموقع)"
-                android:textColor="#F4F4F5"
-                android:textSize="13sp" />
+                android:layout_marginBottom="4dp"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
 
-            <RadioButton
-                android:id="@+id/rbExtJpg"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="أصلي (مطابق لصورة الموقع)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPreviewOriginal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:maxLines="1"
+                        android:text="p0_master1200.jpg"
+                        android:textAlignment="viewStart"
+                        android:textColor="#A1A1AA"
+                        android:textDirection="ltr"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/ivRadioNameOriginal"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="10dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowNameCustom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="JPG"
-                android:textColor="#F4F4F5"
-                android:textSize="13sp" />
+                android:layout_marginBottom="4dp"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
 
-            <RadioButton
-                android:id="@+id/rbExtPng"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="مخصص"
+                        android:textAlignment="viewStart"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPreviewCustom"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:maxLines="1"
+                        android:text="prefix1.jpg"
+                        android:textAlignment="viewStart"
+                        android:textColor="#A1A1AA"
+                        android:textDirection="ltr"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnEditCustomName"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="تعديل مخصص"
+                    android:padding="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_pencil_cyan" />
+
+                <ImageView
+                    android:id="@+id/ivRadioNameCustom"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowNameTemplate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="PNG"
-                android:textColor="#F4F4F5"
-                android:textSize="13sp" />
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="52dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
 
-            <RadioButton
-                android:id="@+id/rbExtWebp"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="قالب (&#x202A;{site}_{date}_{n}&#x202C;)"
+                        android:textAlignment="viewStart"
+                        android:textColor="#FFFFFF"
+                        android:textDirection="rtl"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPreviewTemplate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:maxLines="1"
+                        android:text="www.pixiv.net_20261214_1.jpg"
+                        android:textAlignment="viewStart"
+                        android:textColor="#A1A1AA"
+                        android:textDirection="ltr"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnEditTemplateName"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="تعديل القالب"
+                    android:padding="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_pencil_cyan" />
+
+                <ImageView
+                    android:id="@+id/ivRadioNameTemplate"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:background="#CC27272A" />
+
+            <!-- Section 3: Extension (امتداد الملف) -->
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="WebP"
-                android:textColor="#F4F4F5"
-                android:textSize="13sp" />
-        </RadioGroup>
+                android:layout_marginBottom="8dp"
+                android:text="امتداد الملف (.gif .webp .jpg .png)"
+                android:textAlignment="viewStart"
+                android:textColor="#D8B4FE"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/rowExtOriginal"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginBottom="2dp"
+                android:background="@drawable/bg_options_row_selected"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="أصلي (مطابق لصورة الموقع)"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivRadioExtOriginal"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_selected" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowExtJpg"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginBottom="2dp"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="JPG"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivRadioExtJpg"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowExtPng"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginBottom="2dp"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="PNG"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivRadioExtPng"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowExtWebp"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@android:color/transparent"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="WebP"
+                    android:textAlignment="viewStart"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivRadioExtWebp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/bg_radio_unselected" />
+            </LinearLayout>
 
         </LinearLayout>
     </ScrollView>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#27272A" />
+
+    <!-- Bottom 2-Row CTAs matching Web DownloadOptionsSheet -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#14151B"
-        android:elevation="8dp"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="12dp">
+        android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
             android:orientation="horizontal">
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnOptionsChooseFolder"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_gradient_download"
+                android:background="@drawable/bg_options_cta_primary"
+                android:drawablePadding="6dp"
+                android:drawableStart="@drawable/ic_folder_open_sm"
+                android:gravity="center"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp"
                 android:text="اختيار مجلد الحفظ"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnOptionsImgbb"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:layout_marginEnd="6dp"
-                android:background="@drawable/bg_dark_chip"
-                android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
-                android:text="رفع ImgBB"
-                android:textAllCaps="false"
-                android:textColor="#38BDF8"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnOptionsZip"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_dark_chip"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_options_cta_zip"
+                android:drawablePadding="6dp"
+                android:drawableStart="@drawable/ic_file_archive_sm"
+                android:gravity="center"
                 android:minWidth="0dp"
                 android:paddingHorizontal="12dp"
-                android:text="ZIP"
+                android:text="تحميل ZIP"
                 android:textAllCaps="false"
-                android:textColor="#F4F4F5"
-                android:textSize="12sp"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnOptionsImgbb"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_options_cta_imgbb"
+            android:drawablePadding="8dp"
+            android:drawableStart="@drawable/ic_upload_sm"
+            android:gravity="center"
+            android:minWidth="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="رفع إلى ImgBB والحصول على الروابط"
+            android:textAllCaps="false"
+            android:textColor="#E4E4E7"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
 `,
@@ -7892,6 +8228,244 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:endColor="#2563EB" />
     <corners android:radius="28dp" />
 </shape>
+`,
+  },
+  // Step 2: Exact Web DownloadOptionsSheet drawables & Lucide vectors (v3.1.8)
+  {
+    id: 'bg-sheet-handle',
+    filename: 'bg_sheet_handle.xml',
+    repoPath: 'app/src/main/res/drawable/bg_sheet_handle.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#990369A1" />
+    <corners android:radius="999dp" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-radio-unselected',
+    filename: 'bg_radio_unselected.xml',
+    repoPath: 'app/src/main/res/drawable/bg_radio_unselected.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <size
+        android:width="20dp"
+        android:height="20dp" />
+    <solid android:color="#00000000" />
+    <stroke
+        android:width="2dp"
+        android:color="#71717A" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-radio-selected',
+    filename: 'bg_radio_selected.xml',
+    repoPath: 'app/src/main/res/drawable/bg_radio_selected.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <size
+                android:width="20dp"
+                android:height="20dp" />
+            <solid android:color="#00000000" />
+            <stroke
+                android:width="2dp"
+                android:color="#38BDF8" />
+        </shape>
+    </item>
+    <item
+        android:bottom="5dp"
+        android:left="5dp"
+        android:right="5dp"
+        android:top="5dp">
+        <shape android:shape="oval">
+            <solid android:color="#38BDF8" />
+        </shape>
+    </item>
+</layer-list>
+`,
+  },
+  {
+    id: 'bg-options-row-selected',
+    filename: 'bg_options_row_selected.xml',
+    repoPath: 'app/src/main/res/drawable/bg_options_row_selected.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#660B4F6C" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#0EA5E9" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-options-cta-primary',
+    filename: 'bg_options_cta_primary.xml',
+    repoPath: 'app/src/main/res/drawable/bg_options_cta_primary.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="#4F46E5"
+        android:endColor="#2563EB" />
+    <corners android:radius="12dp" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-options-cta-zip',
+    filename: 'bg_options_cta_zip.xml',
+    repoPath: 'app/src/main/res/drawable/bg_options_cta_zip.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#22242E" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#3F3F46" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-options-cta-imgbb',
+    filename: 'bg_options_cta_imgbb.xml',
+    repoPath: 'app/src/main/res/drawable/bg_options_cta_imgbb.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1B1D26" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#27272A" />
+</shape>
+`,
+  },
+  {
+    id: 'ic-list-ordered',
+    filename: 'ic_list_ordered.xml',
+    repoPath: 'app/src/main/res/drawable/ic_list_ordered.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,6h11M10,12h11M10,18h11M4,6h1v4M4,10h2M6,18H4c0,-1 2,-2 2,-3s-1,-1.5 -2,-1"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-gauge',
+    filename: 'ic_gauge.xml',
+    repoPath: 'app/src/main/res/drawable/ic_gauge.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="m12,14l4,-4M3.34,19a10,10 0,1 1,17.32 0"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-folder-open-sm',
+    filename: 'ic_folder_open_sm.xml',
+    repoPath: 'app/src/main/res/drawable/ic_folder_open_sm.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="m6,14l1.5,-2.9A2,2 0,0 1,9.24 10H20a2,2 0,0 1,1.94 2.5l-1.54,6a2,2 0,0 1,-1.95 1.5H4a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2h3.9a2,2 0,0 1,1.69 0.9l0.81,1.2a2,2 0,0 0,1.67 0.9H18a2,2 0,0 1,2 2v2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-file-archive-sm',
+    filename: 'ic_file_archive_sm.xml',
+    repoPath: 'app/src/main/res/drawable/ic_file_archive_sm.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,12v-1M10,18v-2M10,7V6M14,2v4a2,2 0,0 0,2 2h4M15.5,22H18a2,2 0,0 0,2 -2V7l-5,-5H6a2,2 0,0 0,-2 2v16a2,2 0,0 0,0.27 1"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,22a2,2 0,1 0,0 -4a2,2 0,0 0,0 4z"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-upload-sm',
+    filename: 'ic_upload_sm.xml',
+    repoPath: 'app/src/main/res/drawable/ic_upload_sm.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M21,15v4a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2v-4M17,8l-5,-5l-5,5M12,3v12"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.1" />
+</vector>
 `,
   },
 ];
