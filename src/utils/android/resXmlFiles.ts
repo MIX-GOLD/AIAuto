@@ -1723,7 +1723,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textAlignment="viewStart"
             android:textColor="#F4F4F5"
             android:textDirection="rtl"
-            android:textSize="17sp"
+            android:textSize="15.5sp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -1781,10 +1781,52 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textColor="#A1A1AA"
             android:textSize="12sp" />
 
+        <LinearLayout
+            android:id="@+id/deepScanOverlay"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_ai_auto_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/pbGalleryDeepRing"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/pb_deep_blue_arc" />
+
+            <TextView
+                android:id="@+id/tvGalleryDeepLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="متعمق"
+                android:textColor="#BAE6FD"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvGalleryDeepPct"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="monospace"
+                android:text="0%"
+                android:textColor="#38BDF8"
+                android:textDirection="ltr"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tvRetryFailed"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_danger_chip"
             android:paddingHorizontal="10dp"
             android:paddingVertical="3dp"
@@ -1975,9 +2017,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:text="جاري تنفيذ مهمة AI Auto..."
             android:textColor="#E0F2FE"
+            android:textDirection="rtl"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -2047,51 +2090,6 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
-
-        <FrameLayout
-            android:id="@+id/deepScanOverlay"
-            android:layout_width="112dp"
-            android:layout_height="112dp"
-            android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="20dp"
-            android:visibility="gone">
-
-            <ProgressBar
-                android:id="@+id/pbGalleryDeepRing"
-                android:layout_width="106dp"
-                android:layout_height="106dp"
-                android:layout_gravity="center"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/pb_deep_blue_arc" />
-
-            <LinearLayout
-                android:layout_width="82dp"
-                android:layout_height="82dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_deep_circle_gray"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvGalleryDeepPct"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="% 0"
-                    android:textColor="#111827"
-                    android:textSize="19sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvGalleryDeepLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="متعمق"
-                    android:textColor="#1F2937"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
     </FrameLayout>
 
     <View

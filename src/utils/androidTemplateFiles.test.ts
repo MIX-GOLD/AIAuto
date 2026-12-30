@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.0');
+  assert.equal(ANDROID_VERSION_NAME, '3.1.1');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.0/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.0/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.1\.1/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.1/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.0 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.1.1 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.0"/);
-  assert.match(buildGradle.code, /maxOf\(3010,/);
+  assert.match(buildGradle.code, /versionName = "3\.1\.1"/);
+  assert.match(buildGradle.code, /maxOf\(3011,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.0 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.0/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.1/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.0 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.0/);
+  assert.match(browser.code, /OfoqSmart\/3\.1\.1/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -553,6 +553,19 @@ test('Android ZIP archive includes OfoqSmart v3.1.0 features, Smart Brain, Train
   assert.match(gallery.code, /embed\\\\\.pixiv\\\\\.net/);
   assert.match(gallery.code, /s\\\\\.pximg\\\\\.net/);
   assert.doesNotMatch(gallery.code, /دون فلاتر العرض أو إزالة التكرار/);
+
+  // Video Fix Step 2: Non-blocking top notices, compact header titles & inline deep scan pill (v3.1.1)
+  const galleryXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_gallery.xml');
+  assert.ok(galleryXml);
+  assert.match(gallery.code, /private fun showGalleryNotice\(/);
+  assert.match(gallery.code, /private lateinit var pbGalleryAiTask: ProgressBar/);
+  assert.match(gallery.code, /val savedSamples = cloudResult\?\.savedTrainingSamples \?: 0/);
+  assert.match(gallery.code, /tvTitle\.text = "AI Auto: فحص الصور\.\.\."/);
+  assert.match(gallery.code, /tvTitle\.text = "تحليل محلي: \\u202A\$finished \/ \$total\\u202C"/);
+  assert.match(gallery.code, /tvTitle\.text = "AI Auto: جاهز \(\$\{targets\.size\}\)"/);
+  assert.doesNotMatch(gallery.code, /AI Auto: يفحص الصور الأصلية ويقترح عنواناً ووسوماً/);
+  assert.doesNotMatch(galleryXml.code, /android:layout_width="112dp"/);
+  assert.match(galleryXml.code, /android:id="@\+id\/deepScanOverlay"\s*\n\s*android:layout_width="wrap_content"\s*\n\s*android:layout_height="24dp"/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
