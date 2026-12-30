@@ -1759,17 +1759,18 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#222633" />
+        android:background="#27272A" />
 
-    <!-- Sub Status Strip -->
+    <!-- Sub Status Strip (auto-collapses cleanly when all images load with zero failures, matching Web) -->
     <LinearLayout
+        android:id="@+id/llGalleryStatsStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#0F1118"
+        android:background="#0B0D13"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="7dp">
+        android:paddingVertical="6dp">
 
         <TextView
             android:id="@+id/tvGalleryStats"
@@ -1779,7 +1780,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:text="تم تحميل 0 من 0 صورة"
             android:textAlignment="viewStart"
             android:textColor="#A1A1AA"
-            android:textSize="12sp" />
+            android:textSize="11.5sp" />
 
         <LinearLayout
             android:id="@+id/deepScanOverlay"
@@ -1837,9 +1838,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     </LinearLayout>
 
     <View
+        android:id="@+id/viewGalleryStatsDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#1E2230" />
+        android:background="#27272A" />
 
     <!-- Duplicate Removal Quick Toggle Bar matching web screenshot -->
     <LinearLayout
@@ -2075,13 +2077,13 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:focusable="false"
             android:importantForAccessibility="no"
             android:maxLines="1"
-            android:maxWidth="190dp"
-            android:paddingHorizontal="9dp"
-            android:paddingVertical="4dp"
+            android:maxWidth="240dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="5dp"
             android:text="اختيار · AI Auto"
             android:textColor="#F4F4F5"
             android:textDirection="rtl"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </FrameLayout>
@@ -2089,48 +2091,48 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#1F2433" />
+        android:background="#27272A" />
 
-    <!-- Compact Non-Overlapping Android Utility Strip (keeps AI Auto, Tags, ZIP accessible without covering photos) -->
+    <!-- Sleek Micro Utility Strip (keeps AI Auto, Tags, ZIP 1-tap accessible while preserving clean 2-button Web footer) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#11131B"
+        android:background="#0E1016"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp">
+        android:paddingVertical="5dp">
 
         <TextView
             android:id="@+id/btnGalleryAiAuto"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:layout_marginEnd="8dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="6dp"
             android:background="@drawable/bg_ai_auto_pill"
             android:clickable="true"
             android:contentDescription="تشغيل AI Auto"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="10dp"
             android:text="AI AUTO"
             android:textColor="#E0F2FE"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btnAiTags"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:layout_marginEnd="8dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="6dp"
             android:background="@drawable/bg_ai_tags_pill"
             android:clickable="true"
             android:contentDescription="عرض الوسوم التي استخرجها الذكاء الاصطناعي"
             android:focusable="true"
             android:gravity="center"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="10dp"
             android:text="TAGS"
             android:textColor="#CCFBF1"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold"
             android:visibility="gone" />
 
@@ -2142,14 +2144,14 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDownloadZip"
             android:layout_width="wrap_content"
-            android:layout_height="30dp"
+            android:layout_height="26dp"
             android:background="@drawable/bg_gallery_footer_btn"
             android:minWidth="0dp"
-            android:paddingHorizontal="12dp"
+            android:paddingHorizontal="10dp"
             android:text="ZIP"
             android:textAllCaps="false"
             android:textColor="#E4E4E7"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -2158,14 +2160,14 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:layout_height="1dp"
         android:background="#27272A" />
 
-    <!-- Bottom Action Bar matching web screenshot exactly: إلغاء الكل (Right) + خيارات التحميل (Left) -->
+    <!-- Bottom Action Bar matching Web: 2 balanced buttons (تحديد الكل + خيارات التحميل pill gradient) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#181920"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="14dp"
         android:paddingVertical="10dp">
 
         <androidx.appcompat.widget.AppCompatButton
@@ -2177,11 +2179,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:drawablePadding="6dp"
             android:drawableStart="@drawable/ic_select_all_checks"
             android:minWidth="0dp"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="16dp"
             android:text="تحديد الكل"
             android:textAllCaps="false"
             android:textColor="#F4F4F5"
-            android:textSize="12sp"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
@@ -2189,11 +2191,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_width="0dp"
             android:layout_height="46dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_gradient_download"
+            android:background="@drawable/bg_save_cta_pill"
             android:drawablePadding="8dp"
             android:drawableStart="@drawable/ic_download"
             android:gravity="center"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="16dp"
             android:text="خيارات التحميل (0)"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
@@ -2238,39 +2240,40 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:background="@drawable/bg_selected_ring"
             android:visibility="gone" />
 
-        <!-- Top-Right (RTL Start): Circular Sky Check Badge matching web screenshot -->
+        <!-- Top-Right (RTL Start): Circular Sky Check Badge matching Web -->
         <ImageButton
             android:id="@+id/btnCheckOverlay"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:layout_gravity="top|start"
             android:layout_margin="6dp"
             android:background="@drawable/bg_circle_overlay"
             android:contentDescription="تحديد الصورة"
-            android:padding="6dp"
+            android:padding="5dp"
             android:src="@drawable/ic_check" />
 
-        <!-- Top-Left (RTL End): Circular Dark Expand Button matching web screenshot -->
+        <!-- Top-Left (RTL End): Subtle Translucent Expand Button -->
         <ImageButton
             android:id="@+id/btnExpandOverlay"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:layout_gravity="top|end"
             android:layout_margin="6dp"
+            android:alpha="0.82"
             android:background="@drawable/bg_circle_overlay"
             android:contentDescription="عرض مكبّر"
-            android:padding="7dp"
+            android:padding="6dp"
             android:src="@drawable/ic_expand" />
     </FrameLayout>
 
-    <!-- Centered Monospace Technical Metadata matching web screenshot -->
+    <!-- Clean Web-matched Metadata: Dimensions + Format ONLY (no clutter) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:layoutDirection="ltr"
         android:orientation="vertical"
-        android:paddingHorizontal="4dp"
+        android:paddingHorizontal="6dp"
         android:paddingVertical="7dp">
 
         <TextView
@@ -2282,7 +2285,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:gravity="center"
             android:maxLines="1"
             android:text="..."
-            android:textColor="#FFFFFF"
+            android:textColor="#F4F4F5"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -2296,21 +2299,20 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:gravity="center"
             android:maxLines="1"
             android:text="IMAGE"
-            android:textColor="#D4D4D8"
+            android:textColor="#A1A1AA"
             android:textSize="10sp" />
 
         <TextView
             android:id="@+id/tvOrderNo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
             android:fontFamily="monospace"
             android:gravity="center"
             android:maxLines="1"
             android:text="No. 1"
             android:textColor="#A1A1AA"
             android:textSize="10sp"
-            android:textStyle="bold" />
+            android:visibility="gone" />
     </LinearLayout>
 
 </LinearLayout>
@@ -5913,7 +5915,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <corners android:radius="12dp" />
     <stroke
         android:width="2dp"
-        android:color="#38BDF8" />
+        android:color="#0EA5E9" />
 </shape>
 `,
   },
@@ -7296,7 +7298,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="#BF3F3F46" />
+    <solid android:color="#8C181920" />
+    <stroke
+        android:width="1dp"
+        android:color="#33FFFFFF" />
 </shape>
 `,
   },
@@ -7584,11 +7589,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#EE101420" />
-    <corners android:radius="10dp" />
+    <solid android:color="#EB0D131D" />
+    <corners android:radius="999dp" />
     <stroke
         android:width="1dp"
-        android:color="#6638BDF8" />
+        android:color="#800EA5E9" />
 </shape>
 `,
   },
