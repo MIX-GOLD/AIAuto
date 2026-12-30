@@ -4640,11 +4640,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#262831" />
-    <corners android:radius="24dp" />
+    <solid android:color="#1B1E29" />
+    <corners android:radius="20dp" />
     <stroke
         android:width="1dp"
-        android:color="#3A3D4A" />
+        android:color="#27272A" />
 </shape>
 `,
   },
@@ -5314,20 +5314,22 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     android:orientation="vertical"
     android:padding="14dp">
 
-    <!-- 2-Mode Switcher: Differentiates Pixiv Auto Folder Creation vs Deleted Cleaner -->
+    <!-- 2-Mode Switcher (Web dark pill container) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
-        android:orientation="horizontal">
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_input_dark_web"
+        android:orientation="horizontal"
+        android:padding="3dp">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnPopupModeFolder"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_active_chip"
+            android:background="@drawable/bg_options_cta_primary"
             android:minWidth="0dp"
             android:text="تحميل صور Pixiv"
             android:textAllCaps="false"
@@ -5338,18 +5340,18 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnPopupModeClean"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="34dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_dark_chip"
+            android:background="@android:color/transparent"
             android:minWidth="0dp"
             android:text="حذف المحذوفات"
             android:textAllCaps="false"
-            android:textColor="#D4D4D8"
+            android:textColor="#A1A1AA"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Mode 1: Pixiv Auto Folder Creation + Keyboard Auto-Type + Images + Tags -->
+    <!-- Mode 1: Web-matched AI Full Automation Panel (الأتمتة الشاملة AI) -->
     <LinearLayout
         android:id="@+id/sectionPopupFolderMode"
         android:layout_width="match_parent"
@@ -5366,20 +5368,21 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="تحميل Pixiv التلقائي بخطوات بشرية"
+                android:text="الأتمتة الشاملة AI"
+                android:textAlignment="viewStart"
                 android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvPopupFolderStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_dark_chip"
-                android:paddingHorizontal="8dp"
+                android:background="@drawable/bg_ai_info_box"
+                android:paddingHorizontal="9dp"
                 android:paddingVertical="3dp"
-                android:text="يدوي"
-                android:textColor="#93C5FD"
+                android:text="متوقف"
+                android:textColor="#A1A1AA"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -5388,35 +5391,49 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_dark_chip"
+            android:background="@drawable/bg_ai_info_box"
             android:lineSpacingExtra="3dp"
-            android:padding="10dp"
-            android:text="1) يغلق نافذة التحكم وينتظر اكتمال تحميل صفحة Pixiv&#10;2) يفتح معرض التحميل ويفحص الصور المكتشفة&#10;3) يحدد كل صورة على حدة بفاصل لا يقل عن ثانيتين&#10;4) يفتح خيارات التحميل بعد اكتمال التحديد"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="9dp"
+            android:text="زر واحد يربط: تنظيف المحذوفات ← فتح زر التحميل وعرض الصور ← تحديد الكل ← خيارات التحميل (ترتيب الصور · مخصص · أصلي) ← ألبوم ImgBB ووسوم إنجليزية ← التالي."
+            android:textAlignment="viewStart"
             android:textColor="#D4D4D8"
-            android:textSize="11sp" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnPopupCreateFolderNow"
-            android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_active_chip"
-            android:text="إنشاء مجلد Pixiv يدوياً وحفظ الصور والوسوم الآن"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textSize="10.5sp" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnPopupAutoFolderToggle"
             android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_ai_cta_emerald"
+            android:text="تفعيل الأتمتة الشاملة AI"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnPopupPreviewCursor"
+            android:layout_width="match_parent"
             android:layout_height="38dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_dark_chip"
-            android:text="تفعيل AI Auto — معرض التحميل"
+            android:background="@drawable/bg_ai_cursor_btn"
+            android:text="معاينة حركة الماوس الذكي"
             android:textAllCaps="false"
-            android:textColor="#6EE7B7"
-            android:textSize="12sp"
+            android:textColor="#BAE6FD"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnPopupCreateFolderNow"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_options_cta_primary"
+            android:text="إنشاء مجلد إنجليزي وحفظ الصور الآن"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
@@ -5424,7 +5441,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_width="match_parent"
             android:layout_height="38dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_dark_chip"
+            android:background="@drawable/bg_options_cta_imgbb"
             android:text="تفعيل إنشاء ألبوم ImgBB تلقائياً"
             android:textAllCaps="false"
             android:textColor="#93C5FD"
@@ -5436,23 +5453,15 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_width="match_parent"
             android:layout_height="38dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_dark_chip"
+            android:background="@drawable/bg_options_cta_imgbb"
+            android:drawablePadding="8dp"
+            android:drawableStart="@drawable/ic_folder_open_sm"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
             android:text="فتح مجلد الصور والملفات"
             android:textAllCaps="false"
-            android:textColor="#93C5FD"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnPopupPreviewCursor"
-            android:layout_width="match_parent"
-            android:layout_height="38dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_dark_chip"
-            android:text="معاينة حركة الماوس الذكي"
-            android:textAllCaps="false"
-            android:textColor="#38BDF8"
-            android:textSize="12sp"
+            android:textColor="#E4E4E7"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -8466,6 +8475,366 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:strokeLineJoin="round"
         android:strokeWidth="2.1" />
 </vector>
+`,
+  },
+  // Step 3: Exact Web Modal Surfaces, Inputs, AI Panel & ImgBB Batch Setup Modal (v3.1.9)
+  {
+    id: 'bg-modal-surface-web',
+    filename: 'bg_modal_surface_web.xml',
+    repoPath: 'app/src/main/res/drawable/bg_modal_surface_web.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1B1C24" />
+    <corners android:radius="20dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#3F3F46" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-input-dark-web',
+    filename: 'bg_input_dark_web.xml',
+    repoPath: 'app/src/main/res/drawable/bg_input_dark_web.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#121318" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#3F3F46" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-ai-info-box',
+    filename: 'bg_ai_info_box.xml',
+    repoPath: 'app/src/main/res/drawable/bg_ai_info_box.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#13151E" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#27272A" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-ai-cta-emerald',
+    filename: 'bg_ai_cta_emerald.xml',
+    repoPath: 'app/src/main/res/drawable/bg_ai_cta_emerald.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#059669" />
+    <corners android:radius="12dp" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-ai-cursor-btn',
+    filename: 'bg_ai_cursor_btn.xml',
+    repoPath: 'app/src/main/res/drawable/bg_ai_cursor_btn.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#260EA5E9" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#4D38BDF8" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-ai-new-album-pill',
+    filename: 'bg_ai_new_album_pill.xml',
+    repoPath: 'app/src/main/res/drawable/bg_ai_new_album_pill.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1A0EA5E9" />
+    <corners android:radius="8dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#660EA5E9" />
+</shape>
+`,
+  },
+  {
+    id: 'ic-close-sm',
+    filename: 'ic_close_sm.xml',
+    repoPath: 'app/src/main/res/drawable/ic_close_sm.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,6L6,18M6,6l12,12"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.2" />
+</vector>
+`,
+  },
+  {
+    id: 'dialog-imgbb-setup',
+    filename: 'dialog_imgbb_setup.xml',
+    repoPath: 'app/src/main/res/layout/dialog_imgbb_setup.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_modal_surface_web"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="16dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvImgbbModalTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="رفع صور إلى ImgBB"
+                android:textAlignment="viewStart"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="تُرفع الصور أولاً وينتظر انتهاء المؤشر، ثم يُنشأ الألبوم للصور الجديدة فقط عبر إجراءات"
+                android:textAlignment="viewStart"
+                android:textColor="#A1A1AA"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnImgbbModalClose"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_options_cta_zip"
+            android:contentDescription="إغلاق"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close_sm" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#27272A" />
+
+    <!-- Form Body -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="بادئة عنوان الصور (اختياري)"
+            android:textAlignment="viewStart"
+            android:textColor="#D4D4D8"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etImgbbTitlePrefix"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_input_dark_web"
+            android:hint="مثال: خلفيات أنمي (يُضاف رقم تلقائياً)"
+            android:inputType="text"
+            android:maxLength="90"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textAlignment="viewStart"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#71717A"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="حفظ داخل ألبوم"
+                android:textAlignment="viewStart"
+                android:textColor="#D4D4D8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnImgbbQuickNewAlbum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_ai_new_album_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="4dp"
+                android:text="+ إنشاء ألبوم ImgBB جديد"
+                android:textColor="#7DD3FC"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <Spinner
+            android:id="@+id/spImgbbAlbum"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_input_dark_web"
+            android:paddingHorizontal="10dp"
+            android:popupBackground="#181920" />
+
+        <LinearLayout
+            android:id="@+id/rowImgbbQuickAlbumInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/etImgbbNewAlbumName"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input_dark_web"
+                android:hint="اسم الألبوم الجديد..."
+                android:inputType="text"
+                android:maxLength="100"
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textAlignment="viewStart"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#71717A"
+                android:textSize="12sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnImgbbCreateAlbumSubmit"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_save_cta_pill"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="إنشاء"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="6dp"
+            android:text="الحذف التلقائي"
+            android:textAlignment="viewStart"
+            android:textColor="#D4D4D8"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spImgbbExpiration"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_input_dark_web"
+            android:paddingHorizontal="10dp"
+            android:popupBackground="#181920" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#27272A" />
+
+    <!-- Footer Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="14dp">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnImgbbConfirmUpload"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_save_cta_pill"
+            android:drawablePadding="6dp"
+            android:drawableStart="@drawable/ic_upload_sm"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="بدء الرفع إلى ImgBB"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnImgbbCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_options_cta_zip"
+            android:minWidth="0dp"
+            android:paddingHorizontal="16dp"
+            android:text="إلغاء"
+            android:textAllCaps="false"
+            android:textColor="#E4E4E7"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
 `,
   },
 ];

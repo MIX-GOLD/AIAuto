@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.8');
+  assert.equal(ANDROID_VERSION_NAME, '3.1.9');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.8/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.8/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.1\.9/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.9/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.8 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.8"/);
-  assert.match(buildGradle.code, /maxOf\(3018,/);
+  assert.match(buildGradle.code, /versionName = "3\.1\.9"/);
+  assert.match(buildGradle.code, /maxOf\(3019,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.8 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.8/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.9/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.8 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.8/);
+  assert.match(browser.code, /OfoqSmart\/3\.1\.9/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -695,6 +695,29 @@ test('Android ZIP archive includes OfoqSmart v3.1.8 features, Smart Brain, Train
   assert.match(gallery.code, /R\.drawable\.bg_options_row_selected/);
   assert.match(gallery.code, /R\.drawable\.bg_radio_selected/);
   assert.match(gallery.code, /rowCustom\.performClick\(\)/);
+
+  // Step 3: Exact Web Custom Prefix Editor, ImgBB Batch Upload modal, and AI Full Automation Panel (v3.1.9)
+  const menuSurfaceXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_menu_surface.xml');
+  const imgbbSetupXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_imgbb_setup.xml');
+  const modalSurfaceWeb = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_modal_surface_web.xml');
+  const inputDarkWeb = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_input_dark_web.xml');
+  const icCloseSm = ANDROID_SOURCE_FILES.find((f) => f.filename === 'ic_close_sm.xml');
+  assert.ok(menuSurfaceXml && imgbbSetupXml && modalSurfaceWeb && inputDarkWeb && icCloseSm);
+  assert.match(menuSurfaceXml.code, /#1B1E29/i);
+  assert.match(popupAiXml.code, /الأتمتة الشاملة AI/);
+  assert.match(popupAiXml.code, /@drawable\/bg_ai_cta_emerald/);
+  assert.match(popupAiXml.code, /@drawable\/bg_ai_cursor_btn/);
+  assert.match(popupAiXml.code, /@drawable\/bg_ai_info_box/);
+  assert.match(imgbbSetupXml.code, /id="@\+id\/spImgbbAlbum"/);
+  assert.match(imgbbSetupXml.code, /id="@\+id\/spImgbbExpiration"/);
+  assert.match(imgbbSetupXml.code, /id="@\+id\/btnImgbbQuickNewAlbum"/);
+  assert.match(imgbbSetupXml.code, /id="@\+id\/btnImgbbConfirmUpload"/);
+  assert.match(imgbbSetupXml.code, /@drawable\/bg_modal_surface_web/);
+  assert.match(modalSurfaceWeb.code, /#1B1C24/i);
+  assert.match(inputDarkWeb.code, /#121318/i);
+  assert.match(gallery.code, /R\.layout\.dialog_imgbb_setup/);
+  assert.match(gallery.code, /expirationSeconds/);
+  assert.match(gallery.code, /roundedBackground\("#1B1C24", 20, "#3F3F46", 1\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
