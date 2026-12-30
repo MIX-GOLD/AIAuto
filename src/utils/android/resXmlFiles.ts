@@ -6290,11 +6290,21 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:orientation="horizontal">
 
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="العرض:"
+                android:textColor="#E4E4E7"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/tvMinWidthVal"
-                android:layout_width="64dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:text="200px"
                 android:textColor="#38BDF8"
+                android:textDirection="ltr"
                 android:textSize="11sp" />
 
             <SeekBar
@@ -6313,11 +6323,21 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:orientation="horizontal">
 
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="الارتفاع:"
+                android:textColor="#E4E4E7"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/tvMinHeightVal"
-                android:layout_width="64dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:text="200px"
                 android:textColor="#38BDF8"
+                android:textDirection="ltr"
                 android:textSize="11sp" />
 
             <SeekBar
@@ -6545,6 +6565,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:paddingHorizontal="28dp"
             android:text="202612142113441.jpg ..."
             android:textColor="#9CA3AF"
+            android:textDirection="ltr"
             android:textSize="11sp" />
 
         <RadioButton
@@ -6562,6 +6583,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:paddingHorizontal="28dp"
             android:text="p0_master1200.jpg"
             android:textColor="#9CA3AF"
+            android:textDirection="ltr"
             android:textSize="11sp" />
 
         <LinearLayout
@@ -6595,6 +6617,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:paddingHorizontal="28dp"
             android:text="prefix1.jpg"
             android:textColor="#9CA3AF"
+            android:textDirection="ltr"
             android:textSize="11sp" />
 
         <LinearLayout
@@ -6608,7 +6631,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="قالب {site}{date}{n}"
+                android:text="قالب ({site}_{date}_{n})"
                 android:textColor="#F4F4F5"
                 android:textSize="13sp" />
 
@@ -6628,13 +6651,14 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:paddingHorizontal="28dp"
             android:text="www.pixiv.net_20261214_1.jpg"
             android:textColor="#9CA3AF"
+            android:textDirection="ltr"
             android:textSize="11sp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="امتداد الملف (png .jpg .webp .gif.)"
+            android:text="امتداد الملف (.gif .webp .jpg .png)"
             android:textColor="#C084FC"
             android:textSize="13sp"
             android:textStyle="bold" />

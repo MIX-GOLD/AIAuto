@@ -1083,7 +1083,7 @@ export const DownloadOptionsSheet: React.FC<DownloadOptionsSheetProps> = ({
               className="mt-3 h-11 w-full rounded-xl border border-zinc-600 bg-[#181920] px-3 font-mono text-xs text-white focus:border-purple-400 focus:outline-none"
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {['{site}', '{date}', '{n}', '{orig}', '{title}'].map((tok) => (
+              {['{site}', '{date}', '{time}', '{n}', '{orig}', '{title}'].map((tok) => (
                 <button
                   key={tok}
                   type="button"
@@ -1094,6 +1094,22 @@ export const DownloadOptionsSheet: React.FC<DownloadOptionsSheetProps> = ({
                   +{tok}
                 </button>
               ))}
+            </div>
+            <div
+              dir="ltr"
+              data-testid="template-filename-preview"
+              className="mt-3 rounded-xl border border-zinc-700/80 bg-[#181920] px-3 py-2 text-center font-mono text-[11px] text-sky-300 break-all"
+            >
+              {buildFormattedDownloadFilename({
+                image: previewSample,
+                index: 0,
+                pageUrl,
+                pageTitle,
+                filenameMode: 'template',
+                customConfig,
+                templatePattern: draftTemplate.trim() || '{site}_{date}_{n}',
+                outputFormat,
+              })}
             </div>
             <button
               type="button"
