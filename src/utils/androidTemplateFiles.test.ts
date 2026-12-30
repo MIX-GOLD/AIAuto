@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.3');
+  assert.equal(ANDROID_VERSION_NAME, '3.1.4');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.3/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.3/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.1\.4/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.4/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.3 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.1.4 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.3"/);
-  assert.match(buildGradle.code, /maxOf\(3013,/);
+  assert.match(buildGradle.code, /versionName = "3\.1\.4"/);
+  assert.match(buildGradle.code, /maxOf\(3014,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.3 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.3/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.4/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.3 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.3/);
+  assert.match(browser.code, /OfoqSmart\/3\.1\.4/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -548,7 +548,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.3 features, Smart Brain, Train
   // Video Fix Step 1: AI Auto clean artwork filtering & best-quality deduplication (v3.1.0)
   assert.match(gallery.code, /fun filterCleanTargetsForAiAuto/);
   assert.match(gallery.code, /hideAdsAndIcons = true\s*\n\s*removeDuplicates = true/);
-  assert.match(gallery.code, /val targets = filterCleanTargetsForAiAuto\(mergedCandidates\)/);
+  assert.match(gallery.code, /val targets = filterCleanTargetsForAiAuto\(mergedCandidates, preferredAiQuality\)/);
   assert.match(gallery.code, /val completeImageSet = filterCleanTargetsForAiAuto\(pixivPageImages \+ galleryImageUrls\)/);
   assert.match(gallery.code, /embed\\\\\.pixiv\\\\\.net/);
   assert.match(gallery.code, /s\\\\\.pximg\\\\\.net/);
@@ -586,6 +586,20 @@ test('Android ZIP archive includes OfoqSmart v3.1.3 features, Smart Brain, Train
   assert.match(gallery.code, /applyDarkDialogButtonContrast\(accDialog\)/);
   assert.match(browser.code, /private fun showBrowserStatusNotice\(/);
   assert.match(browser.code, /activeStatusToast\?\.cancel\(\)/);
+
+  // Screenshot Fixes (v3.1.4): Single clean foreground selection ring, pixel-accurate RTL smart cursor, AI Auto quality data-saver setting
+  assert.match(gallery.code, /holder\.viewSelectedBorder\.visibility = View\.GONE/);
+  assert.match(gallery.code, /holder\.itemView\.foreground = if \(isSel\)/);
+  assert.match(gallery.code, /val placeLeft = targetCenterX > parent\.width \/ 2f/);
+  assert.match(gallery.code, /rvGallery\.scrollState != RecyclerView\.SCROLL_STATE_IDLE/);
+  assert.match(gallery.code, /val preferredAiQuality = AppSettingsStore\.getAiAutoQualityMode\(this\)/);
+  assert.match(gallery.code, /val lighter = bucket\.filter \{ inferUrlQualityTier\(it\) < 4 \}/);
+  assert.match(appStorage.code, /fun getAiAutoQualityMode\(/);
+  assert.match(appStorage.code, /fun setAiAutoQualityMode\(/);
+  assert.match(settingsXml.code, /btnAiQualityBest/);
+  assert.match(settingsXml.code, /btnAiQualityLowest/);
+  assert.match(settings.code, /refreshAiQualityButtons/);
+  assert.match(settings.code, /put\("aiAutoQualityMode", aiAutoQualityMode\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);

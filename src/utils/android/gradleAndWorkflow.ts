@@ -2,7 +2,7 @@ import type { AndroidSourceFile } from '../androidTemplateFiles';
 
 export const ANDROID_REPO_NAME = 'ofoq-smart-apk';
 export const ANDROID_APP_RELEASE_NAME = 'OfoqSmart';
-export const ANDROID_VERSION_NAME = '3.1.3';
+export const ANDROID_VERSION_NAME = '3.1.4';
 export const ANDROID_VERSION_CODE_BASE = 3000;
 export const ANDROID_ZIP_FILENAME = 'OfoqSmart-Android.zip';
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/build-apk.yml';
@@ -443,7 +443,7 @@ export const GRADLE_AND_MANIFEST_FILES: AndroidSourceFile[] = [
 }
 
 val githubRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-val generatedVersionCode = maxOf(3013, 3000 + githubRunNumber)
+val generatedVersionCode = maxOf(3014, 3000 + githubRunNumber)
 val stableKeystorePath = System.getenv("OFOQ_KEYSTORE_PATH")
     ?.takeIf { it.isNotBlank() }
     ?: throw GradleException("OFOQ_KEYSTORE_PATH is required. Build with the permanent OfoqSmart signing keystore.")

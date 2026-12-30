@@ -19,7 +19,11 @@ test('sanitizeUserSettings clamps invalid fields safely to defaults', () => {
   );
   assert.deepEqual(
     sanitizeUserSettings({ defaultGoogleMode: 'images', autoOpenPastedUrl: false }),
-    { defaultGoogleMode: 'images', autoOpenPastedUrl: false },
+    { defaultGoogleMode: 'images', autoOpenPastedUrl: false, aiAutoQualityMode: 'best' },
+  );
+  assert.deepEqual(
+    sanitizeUserSettings({ defaultGoogleMode: 'web', autoOpenPastedUrl: true, aiAutoQualityMode: 'lowest' }),
+    { defaultGoogleMode: 'web', autoOpenPastedUrl: true, aiAutoQualityMode: 'lowest' },
   );
 });
 
@@ -108,6 +112,7 @@ test('exportAppBackupJson and parseAppBackupJson round-trip valid settings and s
   assert.deepEqual(restored.settings, {
     defaultGoogleMode: 'images',
     autoOpenPastedUrl: false,
+    aiAutoQualityMode: 'best',
   });
   assert.equal(restored.imgbbHistory.length, 1);
   assert.equal(restored.imgbbHistory[0].url, 'https://i.ibb.co/demo/valid.png');

@@ -56,11 +56,13 @@ export {
 export interface UserAppSettings {
   defaultGoogleMode: GoogleMode;
   autoOpenPastedUrl: boolean;
+  aiAutoQualityMode?: DuplicateQualityPreference;
 }
 
 export const DEFAULT_USER_SETTINGS: UserAppSettings = {
   defaultGoogleMode: 'web',
   autoOpenPastedUrl: true,
+  aiAutoQualityMode: 'best',
 };
 
 export interface AppBuildMetadata {
@@ -82,8 +84,8 @@ export const APP_BUILD_METADATA: AppBuildMetadata = {
   appName: 'أفق للصور',
   webVersion: '2.0.0',
   androidPackageId: 'com.ofoq.imagedownloader',
-  androidVersionName: '3.1.3',
-  androidVersionCode: 3013,
+  androidVersionName: '3.1.4',
+  androidVersionCode: 3014,
   androidMinSdk: 24,
   androidTargetSdk: 34,
   androidSigningAlias: 'androiddebugkey',
@@ -174,9 +176,13 @@ export function sanitizeUserSettings(input: unknown): UserAppSettings {
       ? obj.autoOpenPastedUrl
       : DEFAULT_USER_SETTINGS.autoOpenPastedUrl;
 
+  const aiAutoQualityMode: DuplicateQualityPreference =
+    obj.aiAutoQualityMode === 'lowest' ? 'lowest' : 'best';
+
   return {
     defaultGoogleMode,
     autoOpenPastedUrl,
+    aiAutoQualityMode,
   };
 }
 

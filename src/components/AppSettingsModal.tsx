@@ -556,6 +556,51 @@ export const AppSettingsModal: React.FC<AppSettingsModalProps> = ({
                   />
                 </label>
 
+                <div className="rounded-xl border border-white/10 bg-[#11131B] px-3 py-2.5">
+                  <p className="text-xs font-semibold text-white">
+                    جودة صور AI Auto (توفير الإنترنت)
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-zinc-400">
+                    اختر أقل جودة لمنع تحميل أو تحليل الصور الأصلية الثقيلة عند تشغيل AI Auto
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      data-testid="settings-ai-quality-best"
+                      onClick={() =>
+                        onUpdateSettings({
+                          ...settings,
+                          aiAutoQualityMode: 'best',
+                        })
+                      }
+                      className={`rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition ${
+                        (settings.aiAutoQualityMode ?? 'best') === 'best'
+                          ? 'border-[#38BDF8] bg-[#2563EB]/25 text-white'
+                          : 'border-white/10 bg-[#181920] text-zinc-300 hover:bg-white/5'
+                      }`}
+                    >
+                      أعلى جودة (الأصلية)
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="settings-ai-quality-lowest"
+                      onClick={() =>
+                        onUpdateSettings({
+                          ...settings,
+                          aiAutoQualityMode: 'lowest',
+                        })
+                      }
+                      className={`rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition ${
+                        settings.aiAutoQualityMode === 'lowest'
+                          ? 'border-[#38BDF8] bg-[#2563EB]/25 text-white'
+                          : 'border-white/10 bg-[#181920] text-zinc-300 hover:bg-white/5'
+                      }`}
+                    >
+                      أقل جودة (توفير البيانات)
+                    </button>
+                  </div>
+                </div>
+
                 {onToggleAiAutoClean && (
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#11131B] px-3 py-2.5">
                     <div>

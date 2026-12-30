@@ -2038,58 +2038,52 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:clipToPadding="false"
             android:padding="6dp" />
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/llGalleryAiCursorWrap"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
             android:clickable="false"
             android:elevation="24dp"
             android:focusable="false"
-            android:gravity="top"
             android:importantForAccessibility="noHideDescendants"
-            android:orientation="horizontal"
             android:visibility="gone">
 
-            <FrameLayout
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:clickable="false"
-                android:focusable="false">
+            <View
+                android:id="@+id/viewGalleryAiReticle"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_smart_reticle" />
 
-                <View
-                    android:id="@+id/viewGalleryAiReticle"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_smart_reticle" />
+            <ImageView
+                android:id="@+id/viewGalleryAiCursor"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:contentDescription="مؤشر AI Auto"
+                android:src="@drawable/ic_smart_cursor" />
+        </FrameLayout>
 
-                <ImageView
-                    android:id="@+id/viewGalleryAiCursor"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="مؤشر AI Auto"
-                    android:src="@drawable/ic_smart_cursor" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/tvGalleryAiCursorLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_smart_cursor_label"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:maxWidth="210dp"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp"
-                android:text="اختيار · AI Auto"
-                android:textColor="#F4F4F5"
-                android:textDirection="rtl"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tvGalleryAiCursorLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_smart_cursor_label"
+            android:clickable="false"
+            android:elevation="24dp"
+            android:ellipsize="end"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:maxWidth="190dp"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="4dp"
+            android:text="اختيار · AI Auto"
+            android:textColor="#F4F4F5"
+            android:textDirection="rtl"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </FrameLayout>
 
     <View
@@ -3333,6 +3327,64 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="#22242E" />
+
+            <!-- AI Auto Quality Mode (Data Saver vs Original) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_dark_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="جودة صور AI Auto (توفير الإنترنت)"
+                    android:textColor="#F4F4F5"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="اختر أقل جودة لمنع تحميل أو تحليل الصور الأصلية الثقيلة عند تشغيل AI Auto، أو أعلى جودة للاحتفاظ بأفضل دقة."
+                    android:textColor="#A1A1AA"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnAiQualityBest"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_active_chip"
+                        android:text="أعلى جودة (الأصلية)"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnAiQualityLowest"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_dark_chip"
+                        android:text="أقل جودة (توفير البيانات)"
+                        android:textAllCaps="false"
+                        android:textColor="#E4E4E7"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- OpenRouter AI Vision Analysis -->
             <LinearLayout
