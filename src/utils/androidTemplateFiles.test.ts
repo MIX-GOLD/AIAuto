@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.2');
+  assert.equal(ANDROID_VERSION_NAME, '3.1.3');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.2/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.2/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.1\.3/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.3/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.2 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.1.3 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.2"/);
-  assert.match(buildGradle.code, /maxOf\(3012,/);
+  assert.match(buildGradle.code, /versionName = "3\.1\.3"/);
+  assert.match(buildGradle.code, /maxOf\(3013,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.2 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.2/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.3/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.2 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.2/);
+  assert.match(browser.code, /OfoqSmart\/3\.1\.3/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -576,6 +576,16 @@ test('Android ZIP archive includes OfoqSmart v3.1.2 features, Smart Brain, Train
   assert.match(browser.code, /pixon\.ads-pixiv\.net/);
   assert.match(browser.code, /private fun injectPixivAdCosmeticHideScript\(/);
   assert.match(browser.code, /ofoq-pixiv-ad-hide/);
+
+  // Video 2 Fixes (v3.1.3): Protect img-original priority during slow loads, BrowserActivity banner notices + Toast cancel on pause, dark AlertDialog contrast
+  assert.match(gallery.code, /if \(tierA != tierB && \(areaA == 0L \|\| areaB == 0L\) && \(tierA >= 4 \|\| tierB >= 4\)\)/);
+  assert.match(gallery.code, /val effectiveMaxWaitMs = if \(hasPendingOriginal\) maxOf\(maxWaitMs, 20000L\) else maxWaitMs/);
+  assert.match(gallery.code, /private fun applyDarkDialogButtonContrast\(/);
+  assert.doesNotMatch(gallery.code, /tryStartPendingKeyboardTypingContinued/);
+  assert.match(gallery.code, /applyDarkDialogButtonContrast\(editor\)/);
+  assert.match(gallery.code, /applyDarkDialogButtonContrast\(accDialog\)/);
+  assert.match(browser.code, /private fun showBrowserStatusNotice\(/);
+  assert.match(browser.code, /activeStatusToast\?\.cancel\(\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);

@@ -103,6 +103,7 @@ class BrowserActivity : AppCompatActivity() {
     private lateinit var tvTabCountBadge: TextView
     private lateinit var aiStatusBar: View
     private lateinit var tvAiStatusBanner: TextView
+    private var activeStatusToast: Toast? = null
     private lateinit var tvAiTimerBadge: TextView
     private lateinit var pbAiTimer: ProgressBar
     private lateinit var tvAiSpeedQuick: TextView
@@ -525,11 +526,9 @@ class BrowserActivity : AppCompatActivity() {
                             if (!isCursorPreviewRunning) hideBrowserAiCursor()
                         }, 850L)
 
-                        Toast.makeText(
-                            this@BrowserActivity,
-                            "تم استخراج بيانات Pixiv — جاري فتح المعرض لفحص مجموعة الصور...",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        showBrowserStatusNotice(
+                            "تم استخراج بيانات Pixiv — جاري فتح المعرض..."
+                        )
                         startOnDemandScanAndOpenGallery(
                             forceRescan = true,
                             autoSelectAndOpenOptions = true
@@ -2520,6 +2519,8 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        activeStatusToast?.cancel()
+        activeStatusToast = null
         if (::tabsState.isInitialized) {
             saveCurrentWebViewStateForOwner()
         }
@@ -2527,6 +2528,8 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        activeStatusToast?.cancel()
+        activeStatusToast = null
         aiPollHandler.removeCallbacksAndMessages(null)
         autoTypeHandler.removeCallbacksAndMessages(null)
         browserCursorHandler.removeCallbacksAndMessages(null)
@@ -2883,11 +2886,9 @@ class BrowserActivity : AppCompatActivity() {
             refreshAiAutoUi()
             if (next) {
                 dialog.dismiss()
-                Toast.makeText(
-                    this,
-                    "تم إغلاق نافذة AI Auto — ننتظر اكتمال تحميل الصفحة...",
-                    Toast.LENGTH_LONG
-                ).show()
+                showBrowserStatusNotice(
+                    "تم إغلاق نافذة AI Auto — ننتظر اكتمال تحميل الصفحة..."
+                )
                 val currentUrl = webView.url.orEmpty()
                 val isPixivArtwork = currentUrl.contains("pixiv.net", ignoreCase = true) &&
                     currentUrl.contains("/artworks/", ignoreCase = true)
@@ -3063,7 +3064,7 @@ class BrowserActivity : AppCompatActivity() {
                             connectTimeout = 5000
                             readTimeout = 5000
                             instanceFollowRedirects = true
-                            setRequestProperty("User-Agent", "OfoqSmart/3.1.2")
+                            setRequestProperty("User-Agent", "OfoqSmart/3.1.3")
                             setRequestProperty("Referer", "https://www.pixiv.net/")
                         }
                         try {
@@ -3090,7 +3091,7 @@ class BrowserActivity : AppCompatActivity() {
                             connectTimeout = 5000
                             readTimeout = 5000
                             instanceFollowRedirects = true
-                            setRequestProperty("User-Agent", "OfoqSmart/3.1.2")
+                            setRequestProperty("User-Agent", "OfoqSmart/3.1.3")
                         }
                         var code = try {
                             conn.responseCode
@@ -3103,7 +3104,7 @@ class BrowserActivity : AppCompatActivity() {
                                 connectTimeout = 5000
                                 readTimeout = 5000
                                 instanceFollowRedirects = true
-                                setRequestProperty("User-Agent", "OfoqSmart/3.1.2")
+                                setRequestProperty("User-Agent", "OfoqSmart/3.1.3")
                             }
                             code = try {
                                 conn.responseCode
@@ -3211,11 +3212,9 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     private fun extractPixivPostMetadataAndOpenFolder(autoSubmit: Boolean) {
-        Toast.makeText(
-            this,
-            "جاري استخراج عنوان المنشور والوسوم والصور من Pixiv...",
-            Toast.LENGTH_SHORT
-        ).show()
+        showBrowserStatusNotice(
+            "جاري استخراج بيانات المنشور والصور من Pixiv..."
+        )
         val flag = if (autoSubmit) "true" else "false"
         val js = """
             (async function() {
@@ -6059,13 +6058,21 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
         refreshAiAutoUi()
         isCursorPreviewRunning = false
         moveBrowserAiCursorTo(0.50f, 0.36f, "توجيه · استخراج بيانات منشور Pixiv", false)
-        Toast.makeText(
-            this,
-            "AI Auto: جاري فتح معرض التحميل وفحص صور Pixiv...",
-            Toast.LENGTH_LONG
-        ).show()
+        showBrowserStatusNotice(
+            "AI Auto: جاري فتح المعرض وفحص صور Pixiv..."
+        )
         AppSessionData.clearPendingPixivMetadata()
         extractPixivPostMetadataAndOpenFolder(autoSubmit = true)
+    }
+
+    private fun showBrowserStatusNotice(message: String, showInBanner: Boolean = true) {
+        if (showInBanner && ::aiStatusBar.isInitialized && ::tvAiStatusBanner.isInitialized) {
+            aiStatusBar.visibility = View.VISIBLE
+            tvAiStatusBanner.text = message
+            return
+        }
+        activeStatusToast?.cancel()
+        activeStatusToast = Toast.makeText(this, message, Toast.LENGTH_SHORT).also { it.show() }
     }
 
     private fun syncUrlBar(url: String?) {
