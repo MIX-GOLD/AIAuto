@@ -2733,36 +2733,80 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="10dp"
         android:paddingBottom="8dp">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnHistoryTabVisits"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_active_chip"
             android:minWidth="0dp"
-            android:text="سجل الزيارات"
+            android:text="الزيارات"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnHistoryTabDownloads"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:background="@drawable/bg_dark_chip"
             android:minWidth="0dp"
-            android:text="سجل التنزيلات"
+            android:text="التنزيلات"
             android:textAllCaps="false"
             android:textColor="#D4D4D8"
-            android:textSize="12sp"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnHistoryTabBookmarks"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_dark_chip"
+            android:minWidth="0dp"
+            android:text="الإشارات"
+            android:textAllCaps="false"
+            android:textColor="#D4D4D8"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnHistoryTabRecent"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_dark_chip"
+            android:minWidth="0dp"
+            android:text="المغلقة"
+            android:textAllCaps="false"
+            android:textColor="#D4D4D8"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <EditText
+        android:id="@+id/etHistorySearch"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_url_pill"
+        android:hint="ابحث في العنوان أو الرابط..."
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:paddingHorizontal="14dp"
+        android:singleLine="true"
+        android:textColor="#F4F4F5"
+        android:textColorHint="#9CA3AF"
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/tvHistoryEmpty"
@@ -2835,6 +2879,27 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textColor="#A1A1AA"
             android:textSize="11sp" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnHistoryRowCopy"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="نسخ الرابط"
+        android:padding="7dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_copy" />
+
+    <ImageButton
+        android:id="@+id/btnHistoryRowDelete"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="حذف"
+        android:padding="7dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_trash" />
 
 </LinearLayout>
 `,
@@ -4032,13 +4097,26 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:id="@+id/btnSwitcherFilterGroups"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_dark_chip"
                 android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="10dp"
                 android:text="المجموعات"
                 android:textAllCaps="false"
                 android:textColor="#D4D4D8"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSwitcherFilterIncognito"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_dark_chip"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="متخفي"
+                android:textAllCaps="false"
+                android:textColor="#D4D4D8"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <androidx.appcompat.widget.AppCompatButton
@@ -4080,6 +4158,18 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:textColor="#F4F4F5"
         android:textColorHint="#9CA3AF"
         android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/tvSwitcherEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="لا توجد علامات تبويب مطابقة"
+        android:textColor="#9CA3AF"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
     <!-- Cards Grid -->
     <androidx.recyclerview.widget.RecyclerView
@@ -4127,6 +4217,17 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textColor="#A8C7FA"
             android:textSize="12sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btnDismissUndoTab"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="إخفاء"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_close" />
     </LinearLayout>
 
 </LinearLayout>
@@ -4275,6 +4376,20 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:textColor="#A1A1AA"
                 android:textSize="11sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCardImageCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_badge_count"
+            android:paddingHorizontal="7dp"
+            android:paddingVertical="2dp"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </FrameLayout>
 
 </LinearLayout>
@@ -5133,12 +5248,17 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     repoPath: 'app/src/main/res/layout/popup_ai_controls.xml',
     language: 'xml',
     code: `<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_menu_surface"
-    android:layoutDirection="rtl"
+    android:fillViewport="false"
+    android:layoutDirection="rtl">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="14dp">
 
@@ -5570,8 +5690,75 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="#27272A" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnPopupScanBookmarks"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:background="@drawable/bg_dark_chip"
+        android:text="فحص وإزالة المحذوفات من إشاراتي (0)"
+        android:textAllCaps="false"
+        android:textColor="#6EE7B7"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvPopupAiScanResult"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_dark_chip"
+        android:padding="8dp"
+        android:text=""
+        android:textColor="#D4D4D8"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnPopupViewCleanedLog"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_dark_chip"
+        android:text="سجل العناصر المنظفة (0)"
+        android:textAllCaps="false"
+        android:textColor="#FCD34D"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnPopupAiOpenSettings"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_dark_chip"
+        android:text="إعدادات الذكاء الاصطناعي / OpenRouter"
+        android:textAllCaps="false"
+        android:textColor="#93C5FD"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnPopupAiPreviewCursor"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_dark_chip"
+        android:text="معاينة حركة الماوس الذكي"
+        android:textAllCaps="false"
+        android:textColor="#38BDF8"
+        android:textSize="11sp"
+        android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
+</ScrollView>
 `,
   },
   {
@@ -7328,6 +7515,34 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:width="1dp"
         android:color="#6638BDF8" />
 </shape>
+`,
+  },
+  {
+    id: 'ic-copy',
+    filename: 'ic_copy.xml',
+    repoPath: 'app/src/main/res/drawable/ic_copy.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D4D4D8"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M9,9h11a2,2 0,0 1,2 2v11a2,2 0,0 1,-2 2H9a2,2 0,0 1,-2 -2V11a2,2 0,0 1,2 -2z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D4D4D8"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5,15H4a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2h9a2,2 0,0 1,2 2v1" />
+</vector>
 `,
   },
 ];

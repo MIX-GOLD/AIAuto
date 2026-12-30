@@ -146,19 +146,20 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.0.5');
+  assert.equal(ANDROID_VERSION_NAME, '3.0.7');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.0\.5/);
-  assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: read/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.0\.7/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.0\.7/);
+  assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
   assert.match(GITHUB_WORKFLOW_YAML, /unzip -o OfoqSmart-Android\.zip/);
   assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-v\$\{APK_VERSION_NAME\}\.apk/);
   assert.match(GITHUB_WORKFLOW_YAML, /gradle assembleDebug --no-daemon --stacktrace/);
   assert.match(GITHUB_WORKFLOW_YAML, /app\/build\/outputs\/apk\/debug\/app-debug\.apk/);
-  assert.match(GITHUB_WORKFLOW_YAML, /if-no-files-found: error/);
+  assert.match(GITHUB_WORKFLOW_YAML, /OFOQ_KEYSTORE_BASE64/);
+  assert.match(GITHUB_WORKFLOW_YAML, /gh release create "\$OFOQ_RELEASE_TAG" "\$OFOQ_APK_PATH"/);
   assert.match(GITHUB_WORKFLOW_YAML, /GITHUB_STEP_SUMMARY/);
-  assert.match(GITHUB_WORKFLOW_YAML, /OfoqSmart-APK-v3\.0\.5/);
   assert.match(GITHUB_WORKFLOW_YAML, /workflow_dispatch/);
   assert.equal(
     GITHUB_WORKFLOW_YAML.includes('ANDROID_VERSION_NAME'),
@@ -172,7 +173,6 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
       `Found unescaped backtick inside double-quoted Bash echo (command substitution bug): ${line}`,
     );
   }
-  assert.match(GITHUB_WORKFLOW_YAML, /name: OfoqSmart-APK-v3\.0\.5/);
   assert.match(GITHUB_WORKFLOW_YAML, /printf -- '- \*\*File:\*\* `%s` \(%s\)\\n'/);
 
   const entries = getAndroidProjectZipEntries();
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.0.5 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.0.7 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.0\.5"/);
-  assert.match(buildGradle.code, /maxOf\(3005,/);
+  assert.match(buildGradle.code, /versionName = "3\.0\.7"/);
+  assert.match(buildGradle.code, /maxOf\(3007,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.0.5 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.0\.5/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.0\.7/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -468,6 +468,47 @@ test('Android ZIP archive includes OfoqSmart v3.0.5 features, Smart Brain, Train
   assert.match(filesKt.code, /fun showImgbbAlbumsManagerDialog/);
   assert.match(filesKt.code, /fun showExportAlbumLinksDialog/);
   assert.match(gallery.code, /ImgbbAlbumsStore\.formatAlbumLinks/);
+
+  // Step 5: History, Bookmarks, Recent Closed & Tab Switcher Parity (v3.0.6)
+  const historyKt = ANDROID_SOURCE_FILES.find((f) => f.filename === 'HistoryActivity.kt');
+  const historyXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_history.xml');
+  const historyRowXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'item_history_row.xml');
+  const switcherXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_tab_switcher.xml');
+  const switcherCardXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'item_switcher_single_tab.xml');
+  assert.ok(historyKt && historyXml && historyRowXml && switcherXml && switcherCardXml);
+  assert.match(appStorage.code, /fun removeEntry\(context: Context, imageUrl: String, timestamp: String\)/);
+  assert.match(appStorage.code, /fun removeByUrl\(context: Context, url: String\)/);
+  assert.match(appStorage.code, /fun addOrUpdate\(context: Context, title: String, url: String\)/);
+  assert.match(historyXml.code, /btnHistoryTabBookmarks/);
+  assert.match(historyXml.code, /btnHistoryTabRecent/);
+  assert.match(historyXml.code, /etHistorySearch/);
+  assert.match(historyRowXml.code, /btnHistoryRowCopy/);
+  assert.match(historyRowXml.code, /btnHistoryRowDelete/);
+  assert.match(historyKt.code, /EXTRA_INITIAL_TAB/);
+  assert.match(historyKt.code, /fun rebuildVisibleItems/);
+  assert.match(historyKt.code, /fun showRowActionsDialog/);
+  assert.match(switcherXml.code, /btnSwitcherFilterIncognito/);
+  assert.match(switcherXml.code, /tvSwitcherEmpty/);
+  assert.match(switcherXml.code, /btnDismissUndoTab/);
+  assert.match(switcherCardXml.code, /tvCardImageCount/);
+  assert.match(browser.code, /EXTRA_INITIAL_TAB/);
+  assert.match(browser.code, /BookmarksStore\.removeByUrl/);
+
+  // Step 6: AI Auto-Cleaner parity — bookmark scanner, cleaned log, OpenRouter shortcut & smart cursor preview (v3.0.7)
+  const aiPopupXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'popup_ai_controls.xml');
+  assert.ok(aiPopupXml);
+  assert.match(appStorage.code, /data class AiCleanedRecord/);
+  assert.match(appStorage.code, /object AiCleanedLogStore/);
+  assert.match(aiPopupXml.code, /<ScrollView/);
+  assert.match(aiPopupXml.code, /btnPopupScanBookmarks/);
+  assert.match(aiPopupXml.code, /tvPopupAiScanResult/);
+  assert.match(aiPopupXml.code, /btnPopupViewCleanedLog/);
+  assert.match(aiPopupXml.code, /btnPopupAiOpenSettings/);
+  assert.match(aiPopupXml.code, /btnPopupAiPreviewCursor/);
+  assert.match(browser.code, /AiCleanedLogStore\.add/);
+  assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
+  assert.match(browser.code, /fun showAiCleanedLogDialog/);
+  assert.match(browser.code, /OfoqSmart\/3\.0\.7/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
