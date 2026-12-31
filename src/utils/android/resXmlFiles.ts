@@ -1172,7 +1172,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <!-- Top Dark Browser Controls Bar -->
+    <!-- Top Dark Browser Controls Bar matching Web (RTL: Refresh | URL Pill + Globe + Go | Mobile/Desktop | Settings) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -1183,44 +1183,102 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:paddingVertical="8dp">
 
         <ImageButton
-            android:id="@+id/btnBrowserClose"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:id="@+id/btnBrowserRefresh"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="إغلاق المتصفح"
-            android:src="@drawable/ic_close" />
+            android:contentDescription="تحديث"
+            android:padding="7dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_refresh" />
 
-        <EditText
-            android:id="@+id/urlInput"
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:layout_marginHorizontal="6dp"
             android:layout_weight="1"
             android:background="@drawable/bg_url_pill"
-            android:hint="أدخل رابط الموقع أو ابحث..."
-            android:imeOptions="actionGo"
-            android:inputType="textUri"
-            android:paddingHorizontal="14dp"
-            android:singleLine="true"
-            android:textColor="#F4F4F5"
-            android:textColorHint="#9CA3AF"
-            android:textSize="13sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="4dp">
+
+            <ImageView
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="رابط"
+                android:src="@drawable/ic_globe_sm" />
+
+            <EditText
+                android:id="@+id/urlInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:ellipsize="end"
+                android:hint="أدخل رابط الموقع أو ابحث..."
+                android:imeOptions="actionGo"
+                android:inputType="textUri"
+                android:paddingHorizontal="2dp"
+                android:singleLine="true"
+                android:textColor="#F4F4F5"
+                android:textColorHint="#9CA3AF"
+                android:textDirection="ltr"
+                android:textSize="12.5sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnUrlGo"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_url_go_btn"
+                android:minWidth="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="فتح"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnWebViewMode"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="2dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="تبديل وضع الجوال / سطح المكتب"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_smartphone_web" />
+
+        <ImageButton
+            android:id="@+id/btnBrowserSettings"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_circle_overlay"
+            android:contentDescription="الإعدادات"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_settings" />
+
+        <!-- Hidden legacy IDs preserved for backward compatibility -->
+        <ImageButton
+            android:id="@+id/btnBrowserClose"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="إغلاق المتصفح"
+            android:src="@drawable/ic_close"
+            android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/btnBrowserBookmarks"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
             android:contentDescription="روابط سريعة"
-            android:src="@drawable/ic_bookmark" />
-
-        <ImageButton
-            android:id="@+id/btnBrowserRefresh"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="تحديث"
-            android:src="@drawable/ic_refresh" />
+            android:src="@drawable/ic_bookmark"
+            android:visibility="gone" />
     </LinearLayout>
 
     <ProgressBar
@@ -1438,27 +1496,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <!-- Compact non-intrusive AI Auto pill matching Gallery design -->
-        <TextView
-            android:id="@+id/btnAiAutoToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_gravity="bottom|right"
-            android:layout_marginRight="12dp"
-            android:layout_marginBottom="12dp"
-            android:alpha="0.90"
-            android:background="@drawable/bg_ai_auto_pill"
-            android:clickable="true"
-            android:contentDescription="إعدادات AI Auto"
-            android:elevation="12dp"
-            android:focusable="true"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:paddingHorizontal="12dp"
-            android:text="AI AUTO"
-            android:textColor="#E0F2FE"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <!-- AI Auto pill is now docked inside the bottom toolbar matching Web -->
 
         <!-- Floating smart AI cursor overlay (non-blocking) -->
         <LinearLayout
@@ -1516,95 +1554,139 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 
     </FrameLayout>
 
-    <!-- Bottom Dark Browser Toolbar -->
+    <!-- Bottom Dark Browser Toolbar matching Web (RTL: Download Square | AI تلقائي Pill | Folder | Gallery | Shield | Home | Forward | Back) -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="62dp"
-        android:background="#181920"
+        android:layout_height="54dp"
+        android:background="#16171D"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="8dp">
 
-        <ImageButton
-            android:id="@+id/btnWebBack"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="السابق"
-            android:src="@drawable/ic_arrow_back_web" />
+        <!-- Rounded Square Blue Download CTA + Counter Badge -->
+        <FrameLayout
+            android:id="@+id/fabContainer"
+            android:layout_width="46dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
-        <ImageButton
-            android:id="@+id/btnWebForward"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="التالي"
-            android:src="@drawable/ic_arrow_forward_web" />
+            <ImageButton
+                android:id="@+id/fabDownload"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_download_square"
+                android:contentDescription="تحميل الصور المكتشفة"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_download" />
 
-        <ImageButton
-            android:id="@+id/btnWebHome"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="الصفحة الرئيسية"
-            android:src="@drawable/ic_home" />
+            <TextView
+                android:id="@+id/tvFabBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:background="@drawable/bg_badge_count"
+                android:elevation="6dp"
+                android:gravity="center"
+                android:minWidth="18dp"
+                android:paddingHorizontal="4dp"
+                android:text="0"
+                android:textColor="#FFFFFF"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
 
-        <ImageButton
-            android:id="@+id/btnWebQuickScan"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="إعادة فحص الصور"
-            android:src="@drawable/ic_shield_scan" />
-
-        <ImageButton
-            android:id="@+id/btnWebGallery"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="معرض الصور المكتشفة"
-            android:src="@drawable/ic_gallery_grid" />
+        <!-- Docked AI تلقائي Pill matching Web toolbar -->
+        <TextView
+            android:id="@+id/btnAiAutoToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_browser_ai_pill"
+            android:clickable="true"
+            android:contentDescription="إعدادات AI Auto"
+            android:drawableEnd="@drawable/ic_chevron_down_sm"
+            android:drawablePadding="4dp"
+            android:drawableStart="@drawable/ic_sparkles_cyan"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingHorizontal="10dp"
+            android:text="AI تلقائي"
+            android:textColor="#E2E8F0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <!-- Rounded Gradient Download CTA + Counter Badge -->
-        <FrameLayout
-            android:id="@+id/fabContainer"
-            android:layout_width="54dp"
-            android:layout_height="52dp"
-            android:clipChildren="false"
-            android:clipToPadding="false">
+        <ImageButton
+            android:id="@+id/btnWebFiles"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="المجلدات والملفات"
+            android:padding="7dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_folder_open_sm" />
 
-            <ImageButton
-                android:id="@+id/fabDownload"
-                android:layout_width="48dp"
-                android:layout_height="46dp"
-                android:layout_gravity="center"
-                android:background="@drawable/bg_gradient_download"
-                android:contentDescription="تحميل الصور المكتشفة"
-                android:src="@drawable/ic_download" />
+        <ImageButton
+            android:id="@+id/btnWebGallery"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="معرض الصور المكتشفة"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_gallery_grid" />
 
-            <TextView
-                android:id="@+id/tvFabBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="20dp"
-                android:layout_gravity="top|end"
-                android:background="@drawable/bg_badge_count"
-                android:elevation="6dp"
-                android:gravity="center"
-                android:minWidth="20dp"
-                android:paddingHorizontal="5dp"
-                android:text="0"
-                android:textColor="#FFFFFF"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </FrameLayout>
+        <ImageButton
+            android:id="@+id/btnWebQuickScan"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="إعادة فحص الصور"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_shield_scan" />
+
+        <ImageButton
+            android:id="@+id/btnWebHome"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="الصفحة الرئيسية"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_home" />
+
+        <ImageButton
+            android:id="@+id/btnWebForward"
+            android:layout_width="32dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="التالي"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_arrow_forward_web" />
+
+        <ImageButton
+            android:id="@+id/btnWebBack"
+            android:layout_width="32dp"
+            android:layout_height="34dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="السابق"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_arrow_back_web" />
     </LinearLayout>
 
     <!-- Divider -->
@@ -1636,8 +1718,8 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 
         <ImageButton
             android:id="@+id/btnNewTab"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
             android:layout_marginStart="6dp"
             android:background="@drawable/bg_tab_circle_inactive"
             android:contentDescription="تبويب جديد"
@@ -1645,10 +1727,21 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:scaleType="centerInside"
             android:src="@drawable/ic_plus" />
 
+        <ImageButton
+            android:id="@+id/btnTabFolderQuick"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_tab_circle_inactive"
+            android:contentDescription="مجموعات التبويبات"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_folder_open_sm" />
+
         <FrameLayout
             android:id="@+id/btnTabGroups"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_marginStart="4dp"
             android:clickable="true"
             android:contentDescription="التبويبات والمجموعات"
@@ -1709,7 +1802,9 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="رجوع"
-            android:src="@drawable/ic_back" />
+            android:padding="9dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_arrow_right_web" />
 
         <TextView
             android:id="@+id/tvGalleryTitle"
@@ -1782,46 +1877,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textColor="#A1A1AA"
             android:textSize="11.5sp" />
 
-        <LinearLayout
-            android:id="@+id/deepScanOverlay"
-            android:layout_width="wrap_content"
-            android:layout_height="24dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_ai_auto_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:visibility="gone">
-
-            <ProgressBar
-                android:id="@+id/pbGalleryDeepRing"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/pb_deep_blue_arc" />
-
-            <TextView
-                android:id="@+id/tvGalleryDeepLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="متعمق"
-                android:textColor="#BAE6FD"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvGalleryDeepPct"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:fontFamily="monospace"
-                android:text="0%"
-                android:textColor="#38BDF8"
-                android:textDirection="ltr"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <!-- Deep scan ring is rendered centered inside the grid FrameLayout matching Web -->
 
         <TextView
             android:id="@+id/tvRetryFailed"
@@ -2040,6 +2096,54 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:clipToPadding="false"
             android:padding="6dp" />
 
+        <!-- Centered Large Circular Deep Scan Progress Overlay matching Web -->
+        <FrameLayout
+            android:id="@+id/deepScanOverlay"
+            android:layout_width="108dp"
+            android:layout_height="108dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_deep_scan_center_circle"
+            android:elevation="18dp"
+            android:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/pbGalleryDeepRing"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/pb_deep_blue_arc" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvGalleryDeepPct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:text="0%"
+                    android:textColor="#F8FAFC"
+                    android:textDirection="ltr"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvGalleryDeepLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="متعمق"
+                    android:textColor="#D4D4D8"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
+
         <FrameLayout
             android:id="@+id/llGalleryAiCursorWrap"
             android:layout_width="34dp"
@@ -2088,71 +2192,38 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:visibility="gone" />
     </FrameLayout>
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#27272A" />
-
-    <!-- Sleek Micro Utility Strip (keeps AI Auto, Tags, ZIP 1-tap accessible while preserving clean 2-button Web footer) -->
+    <!-- Hidden utility strip preserved for existing view bindings (actions moved into overflow menu matching Web clean footer) -->
     <LinearLayout
+        android:id="@+id/llGalleryMicroUtilityStrip"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#0E1016"
-        android:gravity="center_vertical"
+        android:layout_height="0dp"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="5dp">
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/btnGalleryAiAuto"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/bg_ai_auto_pill"
-            android:clickable="true"
-            android:contentDescription="تشغيل AI Auto"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="10dp"
             android:text="AI AUTO"
-            android:textColor="#E0F2FE"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/btnAiTags"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/bg_ai_tags_pill"
-            android:clickable="true"
-            android:contentDescription="عرض الوسوم التي استخرجها الذكاء الاصطناعي"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingHorizontal="10dp"
             android:text="TAGS"
-            android:textColor="#CCFBF1"
-            android:textSize="10sp"
-            android:textStyle="bold"
             android:visibility="gone" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDownloadZip"
             android:layout_width="wrap_content"
-            android:layout_height="26dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/bg_gallery_footer_btn"
-            android:minWidth="0dp"
-            android:paddingHorizontal="10dp"
             android:text="ZIP"
             android:textAllCaps="false"
-            android:textColor="#E4E4E7"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:visibility="gone" />
     </LinearLayout>
 
     <View
@@ -2306,13 +2377,13 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:id="@+id/tvOrderNo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
             android:fontFamily="monospace"
             android:gravity="center"
             android:maxLines="1"
             android:text="No. 1"
             android:textColor="#A1A1AA"
-            android:textSize="10sp"
-            android:visibility="gone" />
+            android:textSize="10sp" />
     </LinearLayout>
 
 </LinearLayout>
@@ -7537,6 +7608,101 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="4dp"
+        android:background="#27272A" />
+
+    <LinearLayout
+        android:id="@+id/rowMenuAiAuto"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="AI Auto"
+            android:src="@drawable/ic_sparkles_cyan" />
+
+        <TextView
+            android:id="@+id/tvMenuAiAuto"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:text="تشغيل AI Auto"
+            android:textColor="#BAE6FD"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rowMenuDownloadZip"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="تحميل ZIP"
+            android:src="@drawable/ic_file_archive_sm" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:text="تحميل المحدد كملف ZIP"
+            android:textColor="#F4F4F5"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rowMenuAiTags"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="الوسوم المقترحة"
+            android:src="@drawable/ic_report_bubble" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:text="عرض الوسوم المقترحة (AI)"
+            android:textColor="#CCFBF1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>
 `,
   },
@@ -8835,6 +9001,188 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
+`,
+  },
+  // Web v3.2.0 Exact Browser & Gallery Visual Parity Drawables
+  {
+    id: 'ic-arrow-right-web',
+    filename: 'ic_arrow_right_web.xml',
+    repoPath: 'app/src/main/res/drawable/ic_arrow_right_web.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5,12H19M12,5l7,7l-7,7"
+        android:strokeColor="#F4F4F5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.0" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-globe-sm',
+    filename: 'ic_globe_sm.xml',
+    repoPath: 'app/src/main/res/drawable/ic_globe_sm.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,2a10,10 0,1 0,0 20a10,10 0,1 0,0 -20zM2,12h20M12,2a15.3,15.3 0,0 1,4 10a15.3,15.3 0,0 1,-4 10a15.3,15.3 0,0 1,-4 -10a15.3,15.3 0,0 1,4 -10z"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.8" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-smartphone-web',
+    filename: 'ic_smartphone_web.xml',
+    repoPath: 'app/src/main/res/drawable/ic_smartphone_web.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M7,2h10a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2H7a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM12,18h0.01"
+        android:strokeColor="#E4E4E7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-sparkles-cyan',
+    filename: 'ic_sparkles_cyan.xml',
+    repoPath: 'app/src/main/res/drawable/ic_sparkles_cyan.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,3l1.9,5.8L20,10.7l-5.8,1.9L12,18.4l-1.9,-5.8L4.3,10.7l5.8,-1.9zM19,3l0.6,1.9L21.5,5.5l-1.9,0.6L19,8l-0.6,-1.9L16.5,5.5l1.9,-0.6z"
+        android:strokeColor="#38BDF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.9" />
+</vector>
+`,
+  },
+  {
+    id: 'ic-chevron-down-sm',
+    filename: 'ic_chevron_down_sm.xml',
+    repoPath: 'app/src/main/res/drawable/ic_chevron_down_sm.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="13dp"
+    android:height="13dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,9l6,6l6,-6"
+        android:strokeColor="#CBD5E1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.1" />
+</vector>
+`,
+  },
+  {
+    id: 'bg-url-go-btn',
+    filename: 'bg_url_go_btn.xml',
+    repoPath: 'app/src/main/res/drawable/bg_url_go_btn.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#2563EB" />
+    <corners android:radius="999dp" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-download-square',
+    filename: 'bg_download_square.xml',
+    repoPath: 'app/src/main/res/drawable/bg_download_square.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="#2563EB"
+        android:startColor="#0891B2" />
+    <corners android:radius="11dp" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-browser-ai-pill',
+    filename: 'bg_browser_ai_pill.xml',
+    repoPath: 'app/src/main/res/drawable/bg_browser_ai_pill.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#1C1F2B" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#334155" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-browser-ai-pill-active',
+    filename: 'bg_browser_ai_pill_active.xml',
+    repoPath: 'app/src/main/res/drawable/bg_browser_ai_pill_active.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#064E3B" />
+    <corners android:radius="12dp" />
+    <stroke
+        android:width="1dp"
+        android:color="#10B981" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-deep-scan-center-circle',
+    filename: 'bg_deep_scan_center_circle.xml',
+    repoPath: 'app/src/main/res/drawable/bg_deep_scan_center_circle.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#CC232630" />
+    <stroke
+        android:width="1dp"
+        android:color="#475569" />
+</shape>
 `,
   },
 ];

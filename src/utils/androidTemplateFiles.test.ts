@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.1.9');
+  assert.equal(ANDROID_VERSION_NAME, '3.2.0');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.1\.9/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.1\.9/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.2\.0/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.2\.0/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,15 +193,15 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.1\.9"/);
-  assert.match(buildGradle.code, /maxOf\(3019,/);
+  assert.match(buildGradle.code, /versionName = "3\.2\.0"/);
+  assert.match(buildGradle.code, /maxOf\(3020,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
   assert.match(manifest.code, /android:theme="@style\/Theme\.OfoqSmart"/);
@@ -389,7 +389,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.match(galXml.code, /viewGalleryAiCursor/);
   assert.match(galXml.code, /android:textDirection="rtl"/);
   assert.match(browserXml.code, /tvBrowserOfflineBanner/);
-  assert.match(browserXml.code, /bg_ai_auto_pill/);
+  assert.match(browserXml.code, /bg_browser_ai_pill/);
   assert.doesNotMatch(browserXml.code, /bg_ai_auto_fab/);
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_smart_cursor.xml'));
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_offline_banner.xml'));
@@ -401,7 +401,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.match(gallery.code, /showImgbbPrepBanner/);
   assert.match(gallery.code, /\\u202A/);
   assert.match(browser.code, /setupBrowserConnectivityMonitor/);
-  assert.match(browser.code, /bg_ai_auto_pill/);
+  assert.match(browser.code, /bg_browser_ai_pill/);
 
   // Smart cursor overlay, real AI runtime hooks & preview tour in Browser + upgraded Gallery capsule (v3.0.2)
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_smart_cursor_active.xml'));
@@ -433,7 +433,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.match(filesKt.code, /btnUploadFolderImgbb/);
   assert.match(filesKt.code, /fun uploadActiveViewBatchToImgBB/);
   assert.match(filesKt.code, /fun uploadBatchUrisToImgBB/);
-  assert.match(imgbbUploader.code, /OfoqSmart\/3\.1\.9/);
+  assert.match(imgbbUploader.code, /OfoqSmart\/3\.2\.0/);
 
   // Step 3: OpenRouter Vision AI key/model settings, analyzer Uri parity, and Folder AI Vision Tagging (v3.0.4)
   const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
@@ -508,7 +508,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.match(browser.code, /AiCleanedLogStore\.add/);
   assert.match(browser.code, /fun scanSavedBookmarksForDeleted/);
   assert.match(browser.code, /fun showAiCleanedLogDialog/);
-  assert.match(browser.code, /OfoqSmart\/3\.1\.9/);
+  assert.match(browser.code, /OfoqSmart\/3\.2\.0/);
 
   // Step 7: Unified JSON Backup & Restore parity across Web & Android (v3.0.8)
   assert.match(appStorage.code, /fun replaceAll\(context: Context, items: List<PixivFolderRecord>\)/);
@@ -565,7 +565,7 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.match(gallery.code, /tvTitle\.text = "AI Auto: جاهز \(\$\{targets\.size\}\)"/);
   assert.doesNotMatch(gallery.code, /AI Auto: يفحص الصور الأصلية ويقترح عنواناً ووسوماً/);
   assert.doesNotMatch(galleryXml.code, /android:layout_width="112dp"/);
-  assert.match(galleryXml.code, /android:id="@\+id\/deepScanOverlay"\s*\n\s*android:layout_width="wrap_content"\s*\n\s*android:layout_height="24dp"/);
+  assert.match(galleryXml.code, /android:id="@\+id\/deepScanOverlay"\s*\n\s*android:layout_width="108dp"\s*\n\s*android:layout_height="108dp"/);
 
   // Video Fix Step 3: Wait for batch image/dimension load before AI Auto & Pixiv WebView banner ad blocking (v3.1.2)
   assert.match(gallery.code, /private fun prefilterCandidatesForDimensionProbe\(/);
@@ -657,13 +657,14 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.ok(actGalXml && itemGalCardXml && cursorLabelXml && circleOverlayXml);
   assert.match(actGalXml.code, /id="@\+id\/llGalleryStatsStrip"/);
   assert.match(actGalXml.code, /btnDownloadSelected[\s\S]*?@drawable\/bg_save_cta_pill/);
-  assert.match(itemGalCardXml.code, /tvOrderNo[\s\S]*?android:visibility="gone"/);
+  assert.match(itemGalCardXml.code, /id="@\+id\/tvOrderNo"[\s\S]*?text="No\. 1"/);
   assert.match(circleOverlayXml.code, /#8C181920/);
   assert.match(cursorLabelXml.code, /corners android:radius="999dp"/);
   assert.match(gallery.code, /val belowY = ty \+ cursorSize \+ gap/);
   assert.match(gallery.code, /llGalleryStatsStrip\.visibility = if \(showStrip\)/);
   assert.match(gallery.code, /holder\.tvTypeSize\.text = fmtLabel/);
-  assert.match(gallery.code, /holder\.tvOrderNo\.visibility = View\.GONE/);
+  assert.match(gallery.code, /holder\.tvOrderNo\.text = "No\. \$\{position \+ 1\}"/);
+  assert.match(gallery.code, /holder\.tvOrderNo\.visibility = View\.VISIBLE/);
 
   // Step 2: Exact Web DownloadOptionsSheet Parity (v3.1.8)
   const optsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_download_options.xml');
@@ -718,6 +719,38 @@ test('Android ZIP archive includes OfoqSmart v3.1.9 features, Smart Brain, Train
   assert.match(gallery.code, /R\.layout\.dialog_imgbb_setup/);
   assert.match(gallery.code, /expirationSeconds/);
   assert.match(gallery.code, /roundedBackground\("#1B1C24", 20, "#3F3F46", 1\)/);
+
+  // Screenshot Side-by-Side Fixes: Browser Top/Bottom/Tab Bars + Gallery Center Ring, Back Arrow, Clean Footer, Visible Order No. (v3.2.0)
+  const popupGalMenuXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'popup_gallery_menu.xml');
+  assert.ok(popupGalMenuXml);
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_arrow_right_web.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_globe_sm.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_smartphone_web.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_sparkles_cyan.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'ic_chevron_down_sm.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_url_go_btn.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_download_square.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_browser_ai_pill.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_browser_ai_pill_active.xml'));
+  assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_deep_scan_center_circle.xml'));
+  assert.match(actGalXml.code, /@drawable\/ic_arrow_right_web/);
+  assert.match(actGalXml.code, /@drawable\/bg_deep_scan_center_circle/);
+  assert.match(actGalXml.code, /id="@\+id\/llGalleryMicroUtilityStrip"[\s\S]*?android:visibility="gone"/);
+  assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuAiAuto"/);
+  assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuDownloadZip"/);
+  assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuAiTags"/);
+  assert.match(browserXml.code, /id="@\+id\/btnUrlGo"/);
+  assert.match(browserXml.code, /id="@\+id\/btnWebViewMode"/);
+  assert.match(browserXml.code, /id="@\+id\/btnBrowserSettings"/);
+  assert.match(browserXml.code, /id="@\+id\/btnWebFiles"/);
+  assert.match(browserXml.code, /id="@\+id\/btnTabFolderQuick"/);
+  assert.match(browserXml.code, /@drawable\/bg_download_square/);
+  assert.match(browserXml.code, /android:text="AI تلقائي"/);
+  assert.match(browser.code, /findViewById<Button>\(R\.id\.btnUrlGo\)/);
+  assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnWebViewMode\)/);
+  assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnBrowserSettings\)/);
+  assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnWebFiles\)/);
+  assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnTabFolderQuick\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
