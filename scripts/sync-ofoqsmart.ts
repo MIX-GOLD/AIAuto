@@ -187,7 +187,7 @@ if (!releaseVersion) {
       "base64",
     ).toString("utf8");
     currentVersionName = currentGradleText.match(
-      /versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/,
+      /versionName\s*=\s*"([0-9]+\.[0-9]+(?:\.[0-9]+)?)"/,
     )?.[1];
   }
 
@@ -196,15 +196,26 @@ if (!releaseVersion) {
     throw new Error("Generated Android project is missing app/build.gradle.kts.");
   }
   const baseVersionName = baseGradleText.match(
-    /versionName\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/,
+    /versionName\s*=\s*"([0-9]+\.[0-9]+(?:\.[0-9]+)?)"/,
   )?.[1];
 
   if (currentVersionName) {
     const versionParts = currentVersionName.split(".").map(Number);
-    if (versionParts.length !== 3 || versionParts.some((part) => !Number.isInteger(part))) {
-      throw new Error("Current OfoqSmart versionName is not a valid three-part version.");
+    if (
+      (versionParts.length !== 2 && versionParts.length !== 3) ||
+      versionParts.some((part) => !Number.isInteger(part) || part < 0)
+    ) {
+      throw new Error("Current OfoqSmart versionName is not a valid two- or three-part numeric version.");
     }
-    releaseVersion = versionParts[0] + "." + versionParts[1] + "." + (versionParts[2] + 1);
+
+    if (versionParts.length === 3 && versionParts[1] === 0) {
+      // Migrate legacy 3.0.N releases to the requested 3.N+1 sequence:
+      // 3.0.21 -> 3.22, then 3.22 -> 3.23.
+      releaseVersion = versionParts[0] + "." + (versionParts[2] + 1);
+    } else {
+      // New release format: increment the second number only.
+      releaseVersion = versionParts[0] + "." + (versionParts[1] + 1);
+    }
   } else if (baseVersionName) {
     releaseVersion = baseVersionName;
   } else {

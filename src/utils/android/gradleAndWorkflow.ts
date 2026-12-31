@@ -2,7 +2,7 @@ import type { AndroidSourceFile } from '../androidTemplateFiles';
 
 export const ANDROID_REPO_NAME = 'ofoq-smart-apk';
 export const ANDROID_APP_RELEASE_NAME = 'OfoqSmart';
-export const ANDROID_VERSION_NAME = '3.2.0';
+export const ANDROID_VERSION_NAME = '3.22';
 export const ANDROID_VERSION_CODE_BASE = 3000;
 export const ANDROID_ZIP_FILENAME = 'OfoqSmart-Android.zip';
 export const GITHUB_WORKFLOW_PATH = '.github/workflows/build-apk.yml';
@@ -190,10 +190,17 @@ jobs:
           SIGNING_CERT_SHA256_FORMATTED="$(printf '%s' "$SIGNING_CERT_SHA256" | sed 's/../&:/g; s/:$//')"
           APK_VER="app/build/outputs/apk/debug/OfoqSmart-v\${APK_VERSION_NAME}.apk"
           cp "$APK_SRC" "$APK_VER"
-          APK_SIZE=$(du -h "$APK_VER" | awk '{print $1}')
+          APK_SIZE_BYTES=$(stat -c '%s' "$APK_VER")
+          APK_SIZE_MIB=$(awk -v bytes="$APK_SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')
+          APK_SIZE="\${APK_SIZE_MIB} MiB (\${APK_SIZE_BYTES} bytes)"
           APK_SHA=$(sha256sum "$APK_VER" | awk '{print $1}')
           echo "OFOQ_RELEASE_TAG=v$APK_VERSION_NAME" >> "$GITHUB_ENV"
           echo "OFOQ_APK_PATH=$APK_VER" >> "$GITHUB_ENV"
+          echo "OFOQ_APK_SIZE_BYTES=$APK_SIZE_BYTES" >> "$GITHUB_ENV"
+          echo "OFOQ_APK_SIZE_MIB=$APK_SIZE_MIB" >> "$GITHUB_ENV"
+          echo "OFOQ_APK_SHA256=$APK_SHA" >> "$GITHUB_ENV"
+          echo "OFOQ_APK_VERSION_CODE=$APK_VERSION_CODE" >> "$GITHUB_ENV"
+          echo "OFOQ_SIGNING_CERT_SHA256=$SIGNING_CERT_SHA256_FORMATTED" >> "$GITHUB_ENV"
           {
             echo "### OfoqSmart APK Build Succeeded"
             printf -- '- **File:** \`%s\` (%s)\\n' "$(basename "$APK_VER")" "$APK_SIZE"
@@ -203,16 +210,35 @@ jobs:
             printf -- '- **APK SHA-256:** \`%s\`\\n' "$APK_SHA"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publish direct APK download
+      - name: Publish direct APK download with measured file details
         env:
           GH_TOKEN: \${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
+          APK_FILENAME="$(basename "$OFOQ_APK_PATH")"
+          APK_DOWNLOAD_URL="https://github.com/\${GITHUB_REPOSITORY}/releases/download/\${OFOQ_RELEASE_TAG}/\${APK_FILENAME}"
+          cat > release-notes.md <<EOF
+          ## OfoqSmart \${OFOQ_RELEASE_TAG}
+
+          ### Direct download
+          [Download \${APK_FILENAME}](\${APK_DOWNLOAD_URL})
+
+          ### Actual APK details
+          - **File name:** \${APK_FILENAME}
+          - **Actual file size:** \${OFOQ_APK_SIZE_MIB} MiB (\${OFOQ_APK_SIZE_BYTES} bytes)
+          - **Version:** \${OFOQ_RELEASE_TAG}
+          - **Android versionCode:** \${OFOQ_APK_VERSION_CODE}
+          - **Package ID:** com.ofoq.imagedownloader
+          - **APK SHA-256:** \${OFOQ_APK_SHA256}
+          - **Signing certificate SHA-256:** \${OFOQ_SIGNING_CERT_SHA256}
+
+          The APK size above is measured from the generated APK file during this build, not a preset value.
+          EOF
           gh release create "$OFOQ_RELEASE_TAG" "$OFOQ_APK_PATH" \
             --title "OfoqSmart $OFOQ_RELEASE_TAG" \
-            --notes "Direct APK download for OfoqSmart. Package: com.ofoq.imagedownloader. Signed with the permanent OfoqSmart key."
-          echo "- **Direct APK download:** https://github.com/\${GITHUB_REPOSITORY}/releases/download/\${OFOQ_RELEASE_TAG}/$(basename "$OFOQ_APK_PATH")" >> "$GITHUB_STEP_SUMMARY"
+            --notes-file release-notes.md
+          echo "- **Direct APK download:** \${APK_DOWNLOAD_URL}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report build failure summary
         if: failure()
