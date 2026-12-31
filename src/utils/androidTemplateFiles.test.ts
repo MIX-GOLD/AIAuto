@@ -808,6 +808,22 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(gallery.code, /animateGalleryCursorTo\(holder\.ivThumb,/);
   assert.doesNotMatch(gallery.code, /animateGalleryCursorTo\(holder\.btnCheck,/);
 
+  // Tab-switch navigation lock & Ofoq Smart Brain wrong-site recovery via records + separate tab
+  assert.match(smartBrain.code, /action == "recover_upload_host"/);
+  assert.match(smartBrain.code, /recoveryAttempts >= 2/);
+  assert.match(browser.code, /private var navigationSeq: Long = 0L/);
+  assert.match(browser.code, /fun isStaleCrossSiteCallbackForPendingTabSwitch\(/);
+  assert.match(browser.code, /"freeimage\.host"\s*\|\|.*->"freeimage\.host"|host == "freeimage\.host".*-> "freeimage\.host"/);
+  assert.match(browser.code, /fun findExpectedUploadHostCandidate\(/);
+  assert.match(browser.code, /BrowsingHistoryStore\.getAll\(this\)/);
+  assert.match(browser.code, /BookmarksStore\.getAll\(this\)/);
+  assert.match(browser.code, /RecentClosedStore\.getAll\(this\)/);
+  assert.match(browser.code, /fun openRecoveryTabWithoutOverwritingCurrent\(/);
+  assert.match(browser.code, /fun handleUnexpectedSiteDuringUploadAutomation\(/);
+  assert.match(browser.code, /OfoqSmartBrain\.decide\("recover_upload_host"/);
+  assert.match(browser.code, /pendingTabNavigationRunnable\?\.let \{ webView\.removeCallbacks\(it\) \}/);
+  assert.match(browser.code, /loadSeq == navigationSeq/);
+
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
   }

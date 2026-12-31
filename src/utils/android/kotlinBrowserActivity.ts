@@ -166,6 +166,12 @@ class BrowserActivity : AppCompatActivity() {
     private var lastAutoFolderUrl = ""
     private var pendingPixivAutoStartUrl = ""
     private var pendingPixivAutoStartRunnable: Runnable? = null
+    private var navigationSeq: Long = 0L
+    private var expectedNavTabId: String? = null
+    private var expectedNavSiteKey: String = ""
+    private var pendingTabNavigationRunnable: Runnable? = null
+    private var hostRecoveryAttempts: Int = 0
+    private var lastHostRecoveryBatchKey: String = ""
     private val autoTypeHandler = Handler(Looper.getMainLooper())
 
     private val aiCountdownRunnable = object : Runnable {
@@ -483,6 +489,17 @@ class BrowserActivity : AppCompatActivity() {
             if (!nextUrl.startsWith("http://") && !nextUrl.startsWith("https://")) return
             runOnUiThread {
                 if (!AppSettingsStore.isAiAutoCleanEnabled(this@BrowserActivity)) return@runOnUiThread
+                val activeUrl = getActiveTab()?.url.orEmpty()
+                val loadedUrl = webView.url.orEmpty()
+                if (tabSiteKey(activeUrl) != "pixiv.net" || tabSiteKey(loadedUrl) != "pixiv.net") {
+                    return@runOnUiThread
+                }
+                if (AppSessionData.pendingFreeimageAutoUpload ||
+                    AppSessionData.pendingImgbbUploadStarted ||
+                    AppSessionData.pendingAiAutoCreateImgBBAlbum
+                ) {
+                    return@runOnUiThread
+                }
                 val now = System.currentTimeMillis()
                 if (nextUrl == aiLastAutoNavUrl && now - aiLastAutoNavMs < 3500L) return@runOnUiThread
                 aiLastAutoNavUrl = nextUrl
@@ -1076,6 +1093,214 @@ class BrowserActivity : AppCompatActivity() {
     private fun isFreeimageHost(rawUrl: String?): Boolean {
         val host = try { Uri.parse(rawUrl.orEmpty()).host?.lowercase().orEmpty() } catch (_: Exception) { "" }
         return host == "freeimage.host" || host.endsWith(".freeimage.host")
+    }
+
+    private fun isImgbbHost(rawUrl: String?): Boolean {
+        val host = try { Uri.parse(rawUrl.orEmpty()).host?.lowercase().orEmpty() } catch (_: Exception) { "" }
+        return host == "imgbb.com" || host.endsWith(".imgbb.com")
+    }
+
+    private fun isAuthGatewayUrl(rawUrl: String?): Boolean {
+        val lower = rawUrl.orEmpty().lowercase(Locale.ROOT)
+        val host = try { Uri.parse(rawUrl.orEmpty()).host?.lowercase(Locale.ROOT).orEmpty() } catch (_: Exception) { "" }
+        return host == "accounts.google.com" ||
+            host.endsWith(".accounts.google.com") ||
+            host == "accounts.pixiv.net" ||
+            host == "oauth.secure.pixiv.net" ||
+            lower.contains("/login") ||
+            lower.contains("/signup") ||
+            lower.contains("/oauth")
+    }
+
+    private fun clearExpectedNavigationLock() {
+        expectedNavTabId = null
+        expectedNavSiteKey = ""
+    }
+
+    private fun isStaleCrossSiteCallbackForPendingTabSwitch(url: String?): Boolean {
+        val targetTabId = expectedNavTabId ?: return false
+        val targetSiteKey = expectedNavSiteKey
+        if (targetSiteKey.isBlank()) return false
+        if (webViewOwnerTabId != targetTabId || tabsState.activeTabId != targetTabId) return false
+        if (url.isNullOrBlank() || url == "about:blank") return false
+        if (isAuthGatewayUrl(url)) return false
+        val incomingSiteKey = tabSiteKey(url)
+        return incomingSiteKey.isNotBlank() && incomingSiteKey != targetSiteKey
+    }
+
+    private data class UploadHostLookupResult(
+        val url: String,
+        val sourceLabel: String
+    )
+
+    private fun findExpectedUploadHostCandidate(
+        expectedKind: String,
+        excludeTabId: String?
+    ): UploadHostLookupResult {
+        val isTarget: (String?) -> Boolean = { candidate ->
+            when (expectedKind) {
+                "imgbb" -> isImgbbHost(candidate) && !isAuthGatewayUrl(candidate)
+                else -> isFreeimageHost(candidate)
+            }
+        }
+        val preferUrl: (List<String>) -> String? = { urls ->
+            urls.firstOrNull { isTarget(it) && it.contains("/upload", ignoreCase = true) }
+                ?: urls.firstOrNull { isTarget(it) }
+        }
+
+        // 1. Open tabs other than the hijacked/current tab
+        val otherTabUrls = tabsState.tabs
+            .filter { it.id != excludeTabId && isTarget(it.url) }
+            .map { it.url }
+        preferUrl(otherTabUrls)?.let { found ->
+            val normalized = if (expectedKind == "freeimage" && !found.contains("/upload", ignoreCase = true)) {
+                "https://freeimage.host/upload"
+            } else {
+                found
+            }
+            return UploadHostLookupResult(normalized, "التبويبات المفتوحة")
+        }
+
+        // 2. Browsing history store
+        val historyUrls = BrowsingHistoryStore.getAll(this)
+            .map { it.url }
+            .filter { isTarget(it) }
+        preferUrl(historyUrls)?.let { found ->
+            val normalized = if (expectedKind == "freeimage" && !found.contains("/upload", ignoreCase = true)) {
+                "https://freeimage.host/upload"
+            } else {
+                found
+            }
+            return UploadHostLookupResult(normalized, "سجل التصفح")
+        }
+
+        // 3. Bookmarks store
+        val bookmarkUrls = BookmarksStore.getAll(this)
+            .map { it.url }
+            .filter { isTarget(it) }
+        preferUrl(bookmarkUrls)?.let { found ->
+            val normalized = if (expectedKind == "freeimage" && !found.contains("/upload", ignoreCase = true)) {
+                "https://freeimage.host/upload"
+            } else {
+                found
+            }
+            return UploadHostLookupResult(normalized, "العلامات المرجعية")
+        }
+
+        // 4. Recently closed tabs
+        val closedUrls = RecentClosedStore.getAll(this)
+            .map { it.url }
+            .filter { isTarget(it) }
+        preferUrl(closedUrls)?.let { found ->
+            val normalized = if (expectedKind == "freeimage" && !found.contains("/upload", ignoreCase = true)) {
+                "https://freeimage.host/upload"
+            } else {
+                found
+            }
+            return UploadHostLookupResult(normalized, "التبويبات المغلقة")
+        }
+
+        // 5. Saved provider history / settings
+        if (expectedKind == "freeimage") {
+            if (FreeimageUploadStore.getAll(this).isNotEmpty()) {
+                return UploadHostLookupResult("https://freeimage.host/upload", "سجل رفع Freeimage")
+            }
+            return UploadHostLookupResult("https://freeimage.host/upload", "البحث المباشر عن Freeimage")
+        }
+        val savedProfile = AppSettingsStore.getImgbbProfileUrl(this).trim()
+        if (isImgbbHost(savedProfile)) {
+            return UploadHostLookupResult(savedProfile, "سجل إعدادات ImgBB")
+        }
+        return UploadHostLookupResult("https://imgbb.com/upload", "البحث المباشر عن ImgBB")
+    }
+
+    private fun openRecoveryTabWithoutOverwritingCurrent(
+        candidateUrl: String,
+        targetSiteKey: String,
+        currentHijackedTabId: String
+    ) {
+        val reusableOtherTab = tabsState.tabs.firstOrNull {
+            it.id != currentHijackedTabId && tabSiteKey(it.url) == targetSiteKey
+        }
+        if (reusableOtherTab != null) {
+            switchToTab(reusableOtherTab.id, candidateUrl)
+        } else {
+            createNewTab(groupId = null, initialUrl = candidateUrl)
+        }
+    }
+
+    private fun handleUnexpectedSiteDuringUploadAutomation(currentUrl: String?): Boolean {
+        val expectsFreeimage = AppSessionData.pendingFreeimageAutoUpload &&
+            isPendingFreeimageLocalBatchReady() &&
+            !isFreeimageHost(currentUrl)
+        val expectsImgbb = !expectsFreeimage &&
+            !isImgbbHost(currentUrl) &&
+            !isAuthGatewayUrl(currentUrl) &&
+            (
+                (AppSessionData.pendingImgbbBatchTotal > 0 &&
+                    !AppSessionData.pendingImgbbUploadFinished &&
+                    (AppSessionData.pendingImgbbBatchUris.isNotEmpty() || AppSessionData.pendingImgbbUploadStarted)) ||
+                    AppSessionData.pendingAiAutoCreateImgBBAlbum
+                )
+        if (!expectsFreeimage && !expectsImgbb) return false
+
+        val expectedKind = if (expectsFreeimage) "freeimage" else "imgbb"
+        val expectedHost = if (expectsFreeimage) "freeimage.host" else "imgbb.com"
+        val batchKey = if (expectsFreeimage) {
+            "fi:" + AppSessionData.pendingFreeimageBatchId
+        } else {
+            "ib:" + AppSessionData.pendingImgbbBatchFolderTitle + ":" + AppSessionData.pendingImgbbAlbumTitle
+        }
+        if (batchKey != lastHostRecoveryBatchKey) {
+            lastHostRecoveryBatchKey = batchKey
+            hostRecoveryAttempts = 0
+        }
+
+        val currentTabId = tabsState.activeTabId
+        val candidate = findExpectedUploadHostCandidate(expectedKind, currentTabId)
+        val facts = JSONObject().apply {
+            put("pageUrl", currentUrl.orEmpty())
+            put("expectedHost", expectedHost)
+            put("autoUpload", true)
+            put("recoveryAttempts", hostRecoveryAttempts)
+            put("candidateSource", candidate.sourceLabel)
+            put("candidateUrl", candidate.url)
+        }.toString()
+        val decision = try {
+            JSONObject(OfoqSmartBrain.decide("recover_upload_host", facts))
+        } catch (_: Exception) {
+            JSONObject().put("allow", false).put("message", "")
+        }
+
+        val doneCount = if (expectsFreeimage) AppSessionData.pendingFreeimageImageUrls.size else 0
+        val totalCount = if (expectsFreeimage) {
+            AppSessionData.pendingFreeimageExpectedCount.coerceAtLeast(1)
+        } else {
+            AppSessionData.pendingImgbbBatchTotal.coerceAtLeast(1)
+        }
+
+        if (decision.optBoolean("allow", false)) {
+            hostRecoveryAttempts++
+            val statusMsg = decision.optString("message").ifBlank {
+                "Ofoq Smart Brain: تم اكتشاف استبدال موقع الصور؛ جاري فتح تبويب آخر من \${candidate.sourceLabel} لاستكمال الرفع."
+            }
+            refreshImgbbBatchBar(doneCount, totalCount, statusMsg, true)
+            Toast.makeText(this, statusMsg, Toast.LENGTH_LONG).show()
+            openRecoveryTabWithoutOverwritingCurrent(
+                candidateUrl = candidate.url,
+                targetSiteKey = expectedHost,
+                currentHijackedTabId = currentTabId
+            )
+            return true
+        }
+
+        val fallbackNotice = if (expectsFreeimage) {
+            "Ofoq Smart Brain: لاحظنا أنك انتقلت خارج Freeimage. أوقفنا أي ضغطات تلقائية مؤقتًا؛ ارجع إلى صفحة Freeimage لاستكمال نفس الدفعة."
+        } else {
+            "Ofoq Smart Brain: لاحظنا أنك انتقلت خارج ImgBB أثناء الأتمتة؛ ارجع إلى صفحة ImgBB أو اضغط إيقاف."
+        }
+        refreshImgbbBatchBar(doneCount, totalCount, fallbackNotice, true)
+        return false
     }
 
     private fun isFreeimageAlbumUrl(rawUrl: String): Boolean {
@@ -2189,7 +2414,13 @@ class BrowserActivity : AppCompatActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val scheme = request?.url?.scheme?.lowercase() ?: return true
-                return scheme != "http" && scheme != "https"
+                if (scheme == "http" || scheme == "https") {
+                    if (request.isForMainFrame) {
+                        clearExpectedNavigationLock()
+                    }
+                    return false
+                }
+                return true
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -2197,8 +2428,15 @@ class BrowserActivity : AppCompatActivity() {
                 if (view !== webView ||
                     webViewOwnerTabId != tabsState.activeTabId ||
                     url == "about:blank" ||
+                    isStaleCrossSiteCallbackForPendingTabSwitch(url) ||
                     (!url.isNullOrBlank() && !webView.url.isNullOrBlank() && webView.url != url)
                 ) return
+                if (expectedNavTabId == webViewOwnerTabId &&
+                    expectedNavSiteKey.isNotBlank() &&
+                    tabSiteKey(url.orEmpty()) == expectedNavSiteKey
+                ) {
+                    clearExpectedNavigationLock()
+                }
                 smartBrainNativePageUrl = url.orEmpty()
                 isWebPageLoading = true
                 webLoadProgress = 0
@@ -2221,6 +2459,7 @@ class BrowserActivity : AppCompatActivity() {
                 if (view !== webView ||
                     webViewOwnerTabId != tabsState.activeTabId ||
                     url == "about:blank" ||
+                    isStaleCrossSiteCallbackForPendingTabSwitch(url) ||
                     (!url.isNullOrBlank() && !webView.url.isNullOrBlank() && webView.url != url)
                 ) return
                 syncUrlBar(url)
@@ -2244,8 +2483,15 @@ class BrowserActivity : AppCompatActivity() {
                 if (view !== webView ||
                     webViewOwnerTabId != tabsState.activeTabId ||
                     url == "about:blank" ||
+                    isStaleCrossSiteCallbackForPendingTabSwitch(url) ||
                     (!url.isNullOrBlank() && !webView.url.isNullOrBlank() && webView.url != url)
                 ) return
+                if (expectedNavTabId == webViewOwnerTabId &&
+                    expectedNavSiteKey.isNotBlank() &&
+                    tabSiteKey(url.orEmpty()) == expectedNavSiteKey
+                ) {
+                    clearExpectedNavigationLock()
+                }
                 smartBrainNativePageUrl = url.orEmpty()
 
                 if (pendingClearHistoryTabId == webViewOwnerTabId) {
@@ -2269,15 +2515,11 @@ class BrowserActivity : AppCompatActivity() {
                 }
                 updateNavState()
                 refreshAiAutoUi()
-                if (AppSessionData.pendingFreeimageAutoUpload && !isFreeimageHost(url)) {
-                    refreshImgbbBatchBar(
-                        AppSessionData.pendingFreeimageImageUrls.size,
-                        AppSessionData.pendingFreeimageExpectedCount.coerceAtLeast(1),
-                        "Ofoq Smart Brain: لاحظنا أنك انتقلت خارج Freeimage. أوقفنا أي ضغطات تلقائية مؤقتًا؛ ارجع إلى صفحة Freeimage لاستكمال نفس الدفعة.",
-                        true
-                    )
+                if (handleUnexpectedSiteDuringUploadAutomation(url)) {
+                    return
                 }
                 if (isFreeimageHost(url)) {
+                    hostRecoveryAttempts = 0
                     val localBatchReady = isPendingFreeimageLocalBatchReady()
                     if (AppSessionData.pendingFreeimageAutoUpload && localBatchReady) {
                         val expected = AppSessionData.pendingFreeimageExpectedCount.coerceAtLeast(1)
@@ -2353,6 +2595,9 @@ class BrowserActivity : AppCompatActivity() {
                     val currentPath = try { Uri.parse(url).path.orEmpty() } catch (_: Exception) { "" }
                     val isImgBBPage = parsedHost == "imgbb.com" || parsedHost.endsWith(".imgbb.com")
                     val isLoginPage = url.contains("/login", ignoreCase = true) || url.contains("/signup", ignoreCase = true)
+                    if (isImgBBPage && !isLoginPage) {
+                        hostRecoveryAttempts = 0
+                    }
 
                     if (isImgBBPage && !isLoginPage &&
                         AppSessionData.pendingAiAutoCreateImgBBAlbum
@@ -3486,7 +3731,7 @@ class BrowserActivity : AppCompatActivity() {
                 llImgbbBatchProgress.visibility = View.GONE
                 if (shouldAdvance) {
                     val direction = AppSettingsStore.getAiPageDirection(this)
-                    openInputTarget(returnUrl)
+                    openUrlInSiteTab(returnUrl)
                     autoTypeHandler.postDelayed({ if (!isFinishing) stepPixivPage(direction) }, 1400L)
                 }
             }
@@ -4746,7 +4991,7 @@ class BrowserActivity : AppCompatActivity() {
                             "تم حفظ المجلد — جاري رفع \${freshUris.size} صورة جديدة إلى ImgBB\$skipNote...",
                             Toast.LENGTH_LONG
                         ).show()
-                        openInputTarget(imgbbUrl)
+                        openUrlInSiteTab(imgbbUrl)
                     } else {
                         Toast.makeText(
                             this,
@@ -4982,6 +5227,11 @@ class BrowserActivity : AppCompatActivity() {
         if (isWebPageLoading || webLoadProgress < 100) return
         val currentUrl = webView.url ?: ""
         if (!currentUrl.contains("pixiv.net", ignoreCase = true)) return
+        if (tabSiteKey(getActiveTab()?.url.orEmpty()) != "pixiv.net") return
+        if (AppSessionData.pendingFreeimageAutoUpload ||
+            AppSessionData.pendingImgbbUploadStarted ||
+            AppSessionData.pendingAiAutoCreateImgBBAlbum
+        ) return
         val dir = AppSettingsStore.getAiPageDirection(this)
         val deleteDelayMs = AppSettingsStore.getAiDeleteDelayMs(this)
         val pageDelayMs = AppSettingsStore.getAiPageDelayMs(this)
@@ -6230,6 +6480,7 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
     private fun openInputTarget(rawInput: String) {
         autoOpenRunnable?.let { urlInput.removeCallbacks(it) }
         autoOpenRunnable = null
+        clearExpectedNavigationLock()
         val text = rawInput.trim()
         if (text.isEmpty()) return
         val target = if (looksLikeUrl(text)) {
@@ -6290,6 +6541,7 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
         return when {
             host == "pixiv.net" || host.endsWith(".pixiv.net") -> "pixiv.net"
             host == "imgbb.com" || host.endsWith(".imgbb.com") -> "imgbb.com"
+            host == "freeimage.host" || host.endsWith(".freeimage.host") || host == "iili.io" -> "freeimage.host"
             host.isNotBlank() -> host
             else -> rawUrl.substringBefore('?').substringBefore('#').lowercase(Locale.ROOT)
         }
@@ -6349,7 +6601,20 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
         val currentOwnerId = webViewOwnerTabId
         val isSwitchingTab = currentOwnerId != target.id
 
+        pendingTabNavigationRunnable?.let { webView.removeCallbacks(it) }
+        pendingTabNavigationRunnable = null
+        cancelPendingAiCleanerAfterLoad()
+        pendingPixivAutoStartRunnable?.let { autoTypeHandler.removeCallbacks(it) }
+        pendingPixivAutoStartRunnable = null
+        pendingPixivAutoStartUrl = ""
+
         if (isSwitchingTab) {
+            try {
+                webView.evaluateJavascript(
+                    "window.__ofoqAiRunning = false; if (window.__ofoqAiTimer) { clearTimeout(window.__ofoqAiTimer); window.__ofoqAiTimer = null; }",
+                    null
+                )
+            } catch (_: Exception) {}
             saveCurrentWebViewStateForOwner()
         }
 
@@ -6378,6 +6643,8 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
         updateFabCountUi(cached.size, false)
         urlInput.setTextColor(if (target.isIncognito) Color.parseColor("#C4B5FD") else Color.parseColor("#F4F4F5"))
 
+        val loadSeq = ++navigationSeq
+        val targetSiteKey = tabSiteKey(target.url)
         val savedState = perTabWebViewStates.remove(target.id)
         var restoredOwnState = false
         if (savedState != null) {
@@ -6391,8 +6658,11 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
                 val restoredUrl = restored.currentItem?.url?.takeIf { it.isNotBlank() } ?: target.url
                 if (!shouldNavigateToRequestedUrl) {
                     target.url = restoredUrl
+                    clearExpectedNavigationLock()
                 }
                 if (shouldNavigateToRequestedUrl && restoredUrl != target.url) {
+                    expectedNavTabId = target.id
+                    expectedNavSiteKey = targetSiteKey
                     syncUrlBar(target.url)
                     webView.loadUrl(target.url)
                 } else {
@@ -6410,13 +6680,17 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
             isWebPageLoading = false
             webLoadProgress = 100
             progressBar.visibility = View.GONE
+            expectedNavTabId = target.id
+            expectedNavSiteKey = targetSiteKey
 
             if (mustStartFreshTab) {
                 pendingClearHistoryTabId = target.id
                 webView.loadUrl("about:blank")
                 val destination = target.url
-                webView.post {
-                    if (tabsState.activeTabId == target.id &&
+                val navTask = Runnable {
+                    pendingTabNavigationRunnable = null
+                    if (loadSeq == navigationSeq &&
+                        tabsState.activeTabId == target.id &&
                         webViewOwnerTabId == target.id
                     ) {
                         webView.loadUrl(destination)
@@ -6424,9 +6698,13 @@ window.__ofoqAiPageDelayMs = \$pageDelayMs;
                         pendingClearHistoryTabId = null
                     }
                 }
+                pendingTabNavigationRunnable = navTask
+                webView.post(navTask)
             } else {
                 webView.loadUrl(target.url)
             }
+        } else {
+            clearExpectedNavigationLock()
         }
     }
 
