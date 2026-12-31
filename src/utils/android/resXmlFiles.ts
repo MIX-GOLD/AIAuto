@@ -2114,7 +2114,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:layout_height="96dp"
                 android:layout_gravity="center"
                 android:indeterminate="false"
-                android:max="100"
+                android:max="1000"
                 android:progress="0"
                 android:progressDrawable="@drawable/pb_deep_blue_arc" />
 

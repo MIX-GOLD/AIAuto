@@ -769,11 +769,24 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(actGalXml.code, /#1F2937/i);
   assert.match(actGalXml.code, /swGalleryDedupe[\s\S]*?android:layoutDirection="ltr"/);
   assert.match(actGalXml.code, /pbGalleryDeepRing[\s\S]*?android:indeterminate="false"/);
-  assert.match(gallery.code, /pbGalleryDeepRing\.progress = pct/);
+  assert.match(actGalXml.code, /pbGalleryDeepRing[\s\S]*?android:max="1000"/);
+  assert.match(gallery.code, /pbGalleryDeepRing\.max = 1000/);
+  assert.match(gallery.code, /ValueAnimator\.ofInt\(startUnits, clampedUnits\)/);
+  assert.match(gallery.code, /DecelerateInterpolator\(\)/);
+  assert.match(gallery.code, /fun startDeepRingSmoothTicker\(\)/);
+  assert.match(gallery.code, /deepRingAnimator\?\.cancel\(\)/);
   assert.match(gallery.code, /holder\.btnCheck\.visibility = if \(isSel\) View\.VISIBLE else View\.GONE/);
   assert.match(gallery.code, /holder\.btnExpand\.setOnClickListener \{ openLightbox\(position\) \}/);
   assert.match(gallery.code, /holder\.itemView\.setOnClickListener \{ handleCardSelectOrRange\(position, url\) \}/);
   assert.doesNotMatch(gallery.code, /holder\.itemView\.setOnClickListener \{ openLightbox/);
+  // Reset scan state and hide download badge after exiting GalleryActivity
+  assert.match(appStorage.code, /var isGalleryOpen: Boolean = false/);
+  assert.match(appStorage.code, /var clearScanStateOnBrowserResume: Boolean = false/);
+  assert.match(appStorage.code, /fun clearLiveScanState\(\)/);
+  assert.match(gallery.code, /AppSessionData\.clearLiveScanState\(\)/);
+  assert.match(browser.code, /private fun resetCurrentTabScanState\(\)/);
+  assert.match(browser.code, /if \(AppSessionData\.clearScanStateOnBrowserResume\)/);
+  assert.match(browser.code, /if \(scanned && count > 0 && AppSessionData\.isGalleryOpen\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
