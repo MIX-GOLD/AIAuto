@@ -750,7 +750,8 @@ test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Train
   assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnWebViewMode\)/);
   assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnBrowserSettings\)/);
   assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnWebFiles\)/);
-  assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnTabFolderQuick\)/);
+  assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnTabFolderQuick\)\.setOnClickListener \{\s*showTabGroupsManagerDialog\(getActiveTab\(\)\?\.id\)\s*\}/);
+  assert.doesNotMatch(browser.code, /showTabGroupsManagerDialog\(\s*\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);

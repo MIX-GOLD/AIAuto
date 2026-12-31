@@ -2410,7 +2410,7 @@ class BrowserActivity : AppCompatActivity() {
             startActivity(Intent(this, FilesActivity::class.java))
         }
         findViewById<ImageButton>(R.id.btnTabFolderQuick).setOnClickListener {
-            showTabGroupsManagerDialog()
+            showTabGroupsManagerDialog(getActiveTab()?.id)
         }
 
         btnWebBack.setOnClickListener { navigateBackWithinBrowser() }
