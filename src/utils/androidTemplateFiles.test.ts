@@ -783,9 +783,10 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(appStorage.code, /var isGalleryOpen: Boolean = false/);
   assert.match(appStorage.code, /var clearScanStateOnBrowserResume: Boolean = false/);
   assert.match(appStorage.code, /fun clearLiveScanState\(\)/);
-  assert.match(gallery.code, /AppSessionData\.clearLiveScanState\(\)/);
+  assert.match(gallery.code, /override fun finish\(\) \{[\s\S]*?AppSessionData\.clearLiveScanState\(\)/);
+  assert.match(gallery.code, /override fun onPause\(\) \{[\s\S]*?if \(isFinishing && !isChangingConfigurations\)/);
   assert.match(browser.code, /private fun resetCurrentTabScanState\(\)/);
-  assert.match(browser.code, /if \(AppSessionData\.clearScanStateOnBrowserResume\)/);
+  assert.match(browser.code, /if \(AppSessionData\.clearScanStateOnBrowserResume \|\| !AppSessionData\.isGalleryOpen\)/);
   assert.match(browser.code, /if \(scanned && count > 0 && AppSessionData\.isGalleryOpen\)/);
 
   for (const file of ANDROID_SOURCE_FILES) {
