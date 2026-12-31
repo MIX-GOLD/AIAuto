@@ -209,12 +209,33 @@ if (!releaseVersion) {
     }
 
     if (versionParts.length === 3 && versionParts[1] === 0) {
-      // Migrate legacy 3.0.N releases to the requested 3.N+1 sequence:
-      // 3.0.21 -> 3.22, then 3.22 -> 3.23.
+      // Migrate legacy 3.0.N releases to the requested 3.N+1 sequence.
       releaseVersion = versionParts[0] + "." + (versionParts[2] + 1);
     } else {
-      // New release format: increment the second number only.
-      releaseVersion = versionParts[0] + "." + (versionParts[1] + 1);
+      // A failed APK build does not consume a public release version.
+      // Reuse the current versionName until its GitHub Release exists.
+      let currentVersionPublished = false;
+      try {
+        await githubApi(
+          "/repos/" + targetRepository + "/releases/tags/v" + currentVersionName,
+        );
+        currentVersionPublished = true;
+      } catch (error) {
+        if (!(error instanceof Error) || !error.message.startsWith("GitHub API 404")) {
+          throw error;
+        }
+      }
+
+      if (currentVersionPublished) {
+        // Only increment after the current version has actually been published.
+        releaseVersion = versionParts[0] + "." + (versionParts[1] + 1);
+      } else {
+        console.log(
+          "No published Release v" + currentVersionName +
+          " exists; retrying the same versionName after the failed build.",
+        );
+        releaseVersion = currentVersionName;
+      }
     }
   } else if (baseVersionName) {
     releaseVersion = baseVersionName;
