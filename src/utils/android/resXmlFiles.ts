@@ -1512,15 +1512,23 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:visibility="gone">
 
             <FrameLayout
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:clickable="false"
                 android:focusable="false">
 
                 <View
+                    android:id="@+id/viewBrowserAiRipple"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center"
+                    android:alpha="0"
+                    android:background="@drawable/bg_smart_ripple" />
+
+                <View
                     android:id="@+id/viewBrowserAiReticle"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:layout_gravity="center"
                     android:background="@drawable/bg_smart_reticle" />
 
@@ -1537,18 +1545,19 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 android:id="@+id/tvBrowserAiCursorLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="24dp"
                 android:background="@drawable/bg_smart_cursor_label"
+                android:elevation="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:maxWidth="220dp"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp"
-                android:text="توجيه · AI Auto"
+                android:maxWidth="240dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp"
+                android:text="تحديد الهدف · AI Auto"
                 android:textColor="#F4F4F5"
                 android:textDirection="rtl"
-                android:textSize="10.5sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -2152,8 +2161,8 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 
         <FrameLayout
             android:id="@+id/llGalleryAiCursorWrap"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:clickable="false"
             android:elevation="24dp"
             android:focusable="false"
@@ -2161,9 +2170,17 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:visibility="gone">
 
             <View
+                android:id="@+id/viewGalleryAiRipple"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:background="@drawable/bg_smart_ripple" />
+
+            <View
                 android:id="@+id/viewGalleryAiReticle"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_smart_reticle" />
 
@@ -6620,7 +6637,12 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     filename: 'dialog_download_options.xml',
     repoPath: 'app/src/main/res/layout/dialog_download_options.xml',
     language: 'xml',
-    code: `<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    code: `<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl">
+
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_save_sheet_surface"
@@ -7249,6 +7271,63 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
+
+<!-- Non-blocking Smart AI Cursor overlay inside Download Options Sheet matching Web AiHumanCursorOverlay.tsx -->
+<FrameLayout
+    android:id="@+id/llOptionsAiCursorWrap"
+    android:layout_width="52dp"
+    android:layout_height="52dp"
+    android:clickable="false"
+    android:elevation="32dp"
+    android:focusable="false"
+    android:importantForAccessibility="noHideDescendants"
+    android:visibility="gone">
+
+    <View
+        android:id="@+id/viewOptionsAiRipple"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:background="@drawable/bg_smart_ripple" />
+
+    <View
+        android:id="@+id/viewOptionsAiReticle"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_smart_reticle" />
+
+    <ImageView
+        android:id="@+id/viewOptionsAiCursor"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="center"
+        android:contentDescription="مؤشر AI Auto"
+        android:src="@drawable/ic_smart_cursor" />
+</FrameLayout>
+
+<TextView
+    android:id="@+id/tvOptionsAiCursorLabel"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_smart_cursor_label"
+    android:clickable="false"
+    android:elevation="32dp"
+    android:ellipsize="end"
+    android:focusable="false"
+    android:importantForAccessibility="no"
+    android:maxLines="1"
+    android:maxWidth="240dp"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="6dp"
+    android:text="تحديد الهدف · خيارات التحميل"
+    android:textColor="#F4F4F5"
+    android:textDirection="rtl"
+    android:textSize="11sp"
+    android:textStyle="bold"
+    android:visibility="gone" />
+</FrameLayout>
 `,
   },
   {
@@ -8031,11 +8110,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="26dp"
     android:height="26dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="26"
+    android:viewportHeight="26">
     <path
         android:fillColor="#38BDF8"
-        android:pathData="M4,3l16,7.5l-7,2.2l-2.8,7.3z"
+        android:pathData="M4.5 3.5L21 12.2L13.4 14.3L10.1 21.8L4.5 3.5Z"
         android:strokeColor="#FFFFFF"
         android:strokeLineJoin="round"
         android:strokeWidth="1.6" />
@@ -8080,11 +8159,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="26dp"
     android:height="26dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="26"
+    android:viewportHeight="26">
     <path
         android:fillColor="#10B981"
-        android:pathData="M4,3l16,7.5l-7,2.2l-2.8,7.3z"
+        android:pathData="M4.5 3.5L21 12.2L13.4 14.3L10.1 21.8L4.5 3.5Z"
         android:strokeColor="#FFFFFF"
         android:strokeLineJoin="round"
         android:strokeWidth="1.6" />
@@ -8099,10 +8178,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="#2238BDF8" />
+    <solid android:color="#1A38BDF8" />
     <stroke
-        android:width="1.2dp"
-        android:color="#9938BDF8" />
+        android:width="1dp"
+        android:color="#7338BDF8" />
 </shape>
 `,
   },
@@ -8114,10 +8193,25 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="#3310B981" />
+    <solid android:color="#2634D399" />
     <stroke
-        android:width="1.5dp"
-        android:color="#CC10B981" />
+        android:width="1dp"
+        android:color="#CC34D399" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-smart-ripple',
+    filename: 'bg_smart_ripple.xml',
+    repoPath: 'app/src/main/res/drawable/bg_smart_ripple.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#3338BDF8" />
+    <stroke
+        android:width="2dp"
+        android:color="#E638BDF8" />
 </shape>
 `,
   },
@@ -8129,11 +8223,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#EB0D131D" />
-    <corners android:radius="999dp" />
+    <solid android:color="#F2101420" />
+    <corners android:radius="12dp" />
     <stroke
         android:width="1dp"
-        android:color="#800EA5E9" />
+        android:color="#5938BDF8" />
 </shape>
 `,
   },

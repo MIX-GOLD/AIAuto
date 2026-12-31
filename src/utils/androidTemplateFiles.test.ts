@@ -659,7 +659,7 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(actGalXml.code, /btnDownloadSelected[\s\S]*?@drawable\/bg_gallery_cta_rect/);
   assert.match(itemGalCardXml.code, /id="@\+id\/tvOrderNo"[\s\S]*?text="No\. 1"/);
   assert.match(circleOverlayXml.code, /#BF3F3F46/);
-  assert.match(cursorLabelXml.code, /corners android:radius="999dp"/);
+  assert.match(cursorLabelXml.code, /corners android:radius="12dp"/);
   assert.match(gallery.code, /val belowY = ty \+ cursorSize \+ gap/);
   assert.match(gallery.code, /llGalleryStatsStrip\.visibility = if \(showStrip\)/);
   assert.match(gallery.code, /holder\.tvTypeSize\.text = if \(sizeLabel\.isNotEmpty\(\)\) "\$fmtLabel - \$sizeLabel" else fmtLabel/);
@@ -788,6 +788,25 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(browser.code, /private fun resetCurrentTabScanState\(\)/);
   assert.match(browser.code, /if \(AppSessionData\.clearScanStateOnBrowserResume \|\| !AppSessionData\.isGalleryOpen\)/);
   assert.match(browser.code, /if \(scanned && count > 0 && AppSessionData\.isGalleryOpen\)/);
+
+  // Smart AI Cursor parity with Web AiHumanCursorOverlay.tsx across Browser, Gallery & Download Options Sheet
+  const smartRippleXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_smart_ripple.xml');
+  const smartCursorXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'ic_smart_cursor.xml');
+  assert.ok(smartRippleXml && smartCursorXml);
+  assert.match(smartCursorXml.code, /M4\.5 3\.5L21 12\.2L13\.4 14\.3L10\.1 21\.8L4\.5 3\.5Z/);
+  assert.match(browserXml.code, /viewBrowserAiRipple/);
+  assert.match(galXml.code, /viewGalleryAiRipple/);
+  assert.match(optsXml.code, /llOptionsAiCursorWrap/);
+  assert.match(optsXml.code, /viewOptionsAiRipple/);
+  assert.match(optsXml.code, /tvOptionsAiCursorLabel/);
+  assert.match(browser.code, /fun formatSmartCursorLabel\(/);
+  assert.match(browser.code, /fun triggerBrowserCursorRipple\(/);
+  assert.match(browser.code, /fun moveBrowserAiCursorToView\(/);
+  assert.match(gallery.code, /fun formatSmartCursorLabel\(/);
+  assert.match(gallery.code, /fun triggerCursorRipple\(/);
+  assert.match(gallery.code, /fun animateDialogCursorTo\(/);
+  assert.match(gallery.code, /animateGalleryCursorTo\(holder\.ivThumb,/);
+  assert.doesNotMatch(gallery.code, /animateGalleryCursorTo\(holder\.btnCheck,/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
