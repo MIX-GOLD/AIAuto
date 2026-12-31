@@ -5,8 +5,11 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+const githubPagesBase = process.env.GITHUB_ACTIONS === 'true' ? '/AIAuto/' : '/';
+
 export default defineConfig(() => {
   return {
+    base: githubPagesBase,
     plugins: [
       react(),
       tailwindcss(),
@@ -20,7 +23,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: githubPagesBase,
           name: 'أفق للصور — متصفح ومحمل الصور',
           short_name: 'أفق للصور',
           description:
@@ -28,25 +31,25 @@ export default defineConfig(() => {
           theme_color: '#2563EB',
           background_color: '#FAFAFA',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: githubPagesBase,
+          scope: githubPagesBase,
           lang: 'ar',
           dir: 'rtl',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: githubPagesBase + 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: githubPagesBase + 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: githubPagesBase + 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
