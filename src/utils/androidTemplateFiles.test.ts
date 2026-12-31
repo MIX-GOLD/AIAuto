@@ -146,10 +146,10 @@ test('Every referenced R.drawable, R.layout, and R.id across Kotlin and XML exis
 
 test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK artifact', () => {
   assert.equal(ANDROID_REPO_NAME, 'ofoq-smart-apk');
-  assert.equal(ANDROID_VERSION_NAME, '3.2.0');
+  assert.equal(ANDROID_VERSION_NAME, '3.22');
   assert.match(AI_HANDOFF_PROMPT, /ofoq-smart-apk/);
-  assert.match(AI_HANDOFF_PROMPT, /3\.2\.0/);
-  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.2\.0/);
+  assert.match(AI_HANDOFF_PROMPT, /3\.22/);
+  assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.22/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
@@ -193,14 +193,14 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.equal(seenPaths.has('app/build.gradle.kts'), true);
 });
 
-test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Training Lab, and fixes', () => {
+test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Training Lab, and fixes', () => {
   const buildGradle = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/build.gradle.kts');
   const manifest = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/src/main/AndroidManifest.xml');
   const proguard = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'app/proguard-rules.pro');
   const readme = ANDROID_SOURCE_FILES.find((f) => f.repoPath === 'README.md');
   assert.ok(buildGradle && manifest && proguard && readme);
   assert.match(buildGradle.code, /applicationId = "com\.ofoq\.imagedownloader"/);
-  assert.match(buildGradle.code, /versionName = "3\.2\.0"/);
+  assert.match(buildGradle.code, /versionName = "3\.22"/);
   assert.match(buildGradle.code, /maxOf\(3020,/);
   assert.match(buildGradle.code, /GradleException/);
   assert.match(manifest.code, /android:label="@string\/app_name"/);
@@ -565,7 +565,7 @@ test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Train
   assert.match(gallery.code, /tvTitle\.text = "AI Auto: جاهز \(\$\{targets\.size\}\)"/);
   assert.doesNotMatch(gallery.code, /AI Auto: يفحص الصور الأصلية ويقترح عنواناً ووسوماً/);
   assert.doesNotMatch(galleryXml.code, /android:layout_width="112dp"/);
-  assert.match(galleryXml.code, /android:id="@\+id\/deepScanOverlay"\s*\n\s*android:layout_width="108dp"\s*\n\s*android:layout_height="108dp"/);
+  assert.match(galleryXml.code, /android:id="@\+id\/deepScanOverlay"\s*\n\s*android:layout_width="96dp"\s*\n\s*android:layout_height="96dp"/);
 
   // Video Fix Step 3: Wait for batch image/dimension load before AI Auto & Pixiv WebView banner ad blocking (v3.1.2)
   assert.match(gallery.code, /private fun prefilterCandidatesForDimensionProbe\(/);
@@ -656,14 +656,14 @@ test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Train
   const circleOverlayXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_circle_overlay.xml');
   assert.ok(actGalXml && itemGalCardXml && cursorLabelXml && circleOverlayXml);
   assert.match(actGalXml.code, /id="@\+id\/llGalleryStatsStrip"/);
-  assert.match(actGalXml.code, /btnDownloadSelected[\s\S]*?@drawable\/bg_save_cta_pill/);
+  assert.match(actGalXml.code, /btnDownloadSelected[\s\S]*?@drawable\/bg_gallery_cta_rect/);
   assert.match(itemGalCardXml.code, /id="@\+id\/tvOrderNo"[\s\S]*?text="No\. 1"/);
-  assert.match(circleOverlayXml.code, /#8C181920/);
+  assert.match(circleOverlayXml.code, /#BF3F3F46/);
   assert.match(cursorLabelXml.code, /corners android:radius="999dp"/);
   assert.match(gallery.code, /val belowY = ty \+ cursorSize \+ gap/);
   assert.match(gallery.code, /llGalleryStatsStrip\.visibility = if \(showStrip\)/);
-  assert.match(gallery.code, /holder\.tvTypeSize\.text = fmtLabel/);
-  assert.match(gallery.code, /holder\.tvOrderNo\.text = "No\. \$\{position \+ 1\}"/);
+  assert.match(gallery.code, /holder\.tvTypeSize\.text = if \(sizeLabel\.isNotEmpty\(\)\) "\$fmtLabel - \$sizeLabel" else fmtLabel/);
+  assert.match(gallery.code, /holder\.tvOrderNo\.text = "No\. \$\{origIdx \+ 1\}"/);
   assert.match(gallery.code, /holder\.tvOrderNo\.visibility = View\.VISIBLE/);
 
   // Step 2: Exact Web DownloadOptionsSheet Parity (v3.1.8)
@@ -734,7 +734,8 @@ test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Train
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_browser_ai_pill_active.xml'));
   assert.ok(ANDROID_SOURCE_FILES.some((f) => f.filename === 'bg_deep_scan_center_circle.xml'));
   assert.match(actGalXml.code, /@drawable\/ic_arrow_right_web/);
-  assert.match(actGalXml.code, /@drawable\/bg_deep_scan_center_circle/);
+  assert.match(actGalXml.code, /@drawable\/bg_deep_circle_gray/);
+  assert.match(actGalXml.code, /@drawable\/pb_deep_blue_arc/);
   assert.match(actGalXml.code, /id="@\+id\/llGalleryMicroUtilityStrip"[\s\S]*?android:visibility="gone"/);
   assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuAiAuto"/);
   assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuDownloadZip"/);
@@ -752,6 +753,27 @@ test('Android ZIP archive includes OfoqSmart v3.2.0 features, Smart Brain, Train
   assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnWebFiles\)/);
   assert.match(browser.code, /findViewById<ImageButton>\(R\.id\.btnTabFolderQuick\)\.setOnClickListener \{\s*showTabGroupsManagerDialog\(getActiveTab\(\)\?\.id\)\s*\}/);
   assert.doesNotMatch(browser.code, /showTabGroupsManagerDialog\(\s*\)/);
+
+  // Web ExtractedImagesView.tsx strict parity & tap-to-select regression checks
+  const galCtaRectXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_gallery_cta_rect.xml');
+  const pbDeepArcXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'pb_deep_blue_arc.xml');
+  const deepCircleGrayXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'bg_deep_circle_gray.xml');
+  assert.ok(galCtaRectXml && pbDeepArcXml && deepCircleGrayXml);
+  assert.match(galCtaRectXml.code, /corners android:radius="12dp"/);
+  assert.match(pbDeepArcXml.code, /android:useLevel="true"/);
+  assert.match(deepCircleGrayXml.code, /#D4D4D8/i);
+  assert.match(actGalXml.code, /#121318/i);
+  assert.match(actGalXml.code, /#15161D/i);
+  assert.match(actGalXml.code, /#1B1C24/i);
+  assert.match(actGalXml.code, /#111827/i);
+  assert.match(actGalXml.code, /#1F2937/i);
+  assert.match(actGalXml.code, /swGalleryDedupe[\s\S]*?android:layoutDirection="ltr"/);
+  assert.match(actGalXml.code, /pbGalleryDeepRing[\s\S]*?android:indeterminate="false"/);
+  assert.match(gallery.code, /pbGalleryDeepRing\.progress = pct/);
+  assert.match(gallery.code, /holder\.btnCheck\.visibility = if \(isSel\) View\.VISIBLE else View\.GONE/);
+  assert.match(gallery.code, /holder\.btnExpand\.setOnClickListener \{ openLightbox\(position\) \}/);
+  assert.match(gallery.code, /holder\.itemView\.setOnClickListener \{ handleCardSelectOrRange\(position, url\) \}/);
+  assert.doesNotMatch(gallery.code, /holder\.itemView\.setOnClickListener \{ openLightbox/);
 
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);

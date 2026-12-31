@@ -1783,15 +1783,15 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B0D13"
+    android:background="#121318"
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <!-- Header matching web top bar -->
+    <!-- Header matching Web ExtractedImagesView.tsx (#15161D) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="54dp"
-        android:background="#181920"
+        android:background="#15161D"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="8dp">
@@ -1816,9 +1816,9 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:maxLines="1"
             android:text="تصفية: 0 / 0"
             android:textAlignment="viewStart"
-            android:textColor="#F4F4F5"
+            android:textColor="#FFFFFF"
             android:textDirection="rtl"
-            android:textSize="15.5sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <ImageButton
@@ -1861,11 +1861,11 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:id="@+id/llGalleryStatsStrip"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#0B0D13"
+        android:background="#1B1C24"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
 
         <TextView
             android:id="@+id/tvGalleryStats"
@@ -1875,7 +1875,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:text="تم تحميل 0 من 0 صورة"
             android:textAlignment="viewStart"
             android:textColor="#A1A1AA"
-            android:textSize="11.5sp" />
+            android:textSize="12sp" />
 
         <!-- Deep scan ring is rendered centered inside the grid FrameLayout matching Web -->
 
@@ -1913,7 +1913,8 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:id="@+id/swGalleryDedupe"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="46dp"
+            android:layoutDirection="ltr"
+            android:minWidth="44dp"
             android:showText="false"
             android:thumb="@drawable/bg_switch_thumb"
             android:track="@drawable/bg_switch_track" />
@@ -2096,28 +2097,33 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:clipToPadding="false"
             android:padding="6dp" />
 
-        <!-- Centered Large Circular Deep Scan Progress Overlay matching Web -->
+        <!-- Bottom-Centered Circular Deep Scan Progress Ring matching Web ExtractedImagesView.tsx (96dp, #D4D4D8 inner disk, blue gradient arc) -->
         <FrameLayout
             android:id="@+id/deepScanOverlay"
-            android:layout_width="108dp"
-            android:layout_height="108dp"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_deep_scan_center_circle"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="16dp"
             android:elevation="18dp"
             android:visibility="gone">
 
             <ProgressBar
                 android:id="@+id/pbGalleryDeepRing"
-                android:layout_width="104dp"
-                android:layout_height="104dp"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
                 android:layout_gravity="center"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/pb_deep_blue_arc" />
+                android:indeterminate="false"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/pb_deep_blue_arc" />
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="78dp"
+                android:layout_height="78dp"
                 android:layout_gravity="center"
+                android:background="@drawable/bg_deep_circle_gray"
+                android:elevation="4dp"
                 android:gravity="center"
                 android:orientation="vertical">
 
@@ -2126,8 +2132,8 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="monospace"
-                    android:text="0%"
-                    android:textColor="#F8FAFC"
+                    android:text="% 0"
+                    android:textColor="#111827"
                     android:textDirection="ltr"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -2136,10 +2142,10 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:id="@+id/tvGalleryDeepLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginTop="2dp"
                     android:text="متعمق"
-                    android:textColor="#D4D4D8"
-                    android:textSize="10.5sp"
+                    android:textColor="#1F2937"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
@@ -2231,43 +2237,43 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
         android:layout_height="1dp"
         android:background="#27272A" />
 
-    <!-- Bottom Action Bar matching Web: 2 balanced buttons (تحديد الكل + خيارات التحميل pill gradient) -->
+    <!-- Bottom Action Bar matching Web ExtractedImagesView.tsx (#15161D, 12dp rounded buttons) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#181920"
+        android:background="#15161D"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp">
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnSelectAll"
             android:layout_width="wrap_content"
-            android:layout_height="46dp"
+            android:layout_height="44dp"
             android:layout_marginEnd="10dp"
             android:background="@drawable/bg_gallery_footer_btn"
             android:drawablePadding="6dp"
             android:drawableStart="@drawable/ic_select_all_checks"
             android:minWidth="0dp"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="14dp"
             android:text="تحديد الكل"
             android:textAllCaps="false"
-            android:textColor="#F4F4F5"
-            android:textSize="12.5sp"
+            android:textColor="#E4E4E7"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDownloadSelected"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_save_cta_pill"
+            android:background="@drawable/bg_gallery_cta_rect"
             android:drawablePadding="8dp"
             android:drawableStart="@drawable/ic_download"
             android:gravity="center"
             android:paddingHorizontal="16dp"
-            android:text="خيارات التحميل (0)"
+            android:text="تحميل الكل (0)"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
@@ -2311,29 +2317,30 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:background="@drawable/bg_selected_ring"
             android:visibility="gone" />
 
-        <!-- Top-Right (RTL Start): Circular Sky Check Badge matching Web -->
+        <!-- Top-Right (RTL Start): Sky Check Badge matching Web (visible only when selected) -->
         <ImageButton
             android:id="@+id/btnCheckOverlay"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:layout_gravity="top|start"
-            android:layout_margin="6dp"
-            android:background="@drawable/bg_circle_overlay"
+            android:layout_margin="8dp"
+            android:background="@drawable/bg_circle_check_selected"
             android:contentDescription="تحديد الصورة"
             android:padding="5dp"
-            android:src="@drawable/ic_check" />
+            android:src="@drawable/ic_check_dark"
+            android:visibility="gone" />
 
-        <!-- Top-Left (RTL End): Subtle Translucent Expand Button -->
+        <!-- Top-Left (RTL End): Translucent Expand Button matching Web bg-zinc-700/75 -->
         <ImageButton
             android:id="@+id/btnExpandOverlay"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:layout_gravity="top|end"
-            android:layout_margin="6dp"
-            android:alpha="0.82"
+            android:layout_margin="8dp"
             android:background="@drawable/bg_circle_overlay"
             android:contentDescription="عرض مكبّر"
-            android:padding="6dp"
+            android:padding="8dp"
+            android:scaleType="centerInside"
             android:src="@drawable/ic_expand" />
     </FrameLayout>
 
@@ -5995,7 +6002,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <corners android:radius="12dp" />
     <stroke
         android:width="2dp"
-        android:color="#0EA5E9" />
+        android:color="#38BDF8" />
 </shape>
 `,
   },
@@ -6010,7 +6017,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     <solid android:color="#D4D4D8" />
     <stroke
         android:width="1dp"
-        android:color="#E4E4E7" />
+        android:color="#66FFFFFF" />
 </shape>
 `,
   },
@@ -6020,28 +6027,37 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     repoPath: 'app/src/main/res/drawable/pb_deep_blue_arc.xml',
     language: 'xml',
     code: `<?xml version="1.0" encoding="utf-8"?>
-<rotate xmlns:android="http://schemas.android.com/apk/res/android"
-    android:fromDegrees="0"
-    android:pivotX="50%"
-    android:pivotY="50%"
-    android:toDegrees="360">
-    <shape
-        android:innerRadiusRatio="2.45"
-        android:shape="ring"
-        android:thicknessRatio="11"
-        android:useLevel="false">
-        <size
-            android:width="106dp"
-            android:height="106dp" />
-        <gradient
-            android:centerColor="#3B82F6"
-            android:centerY="0.50"
-            android:endColor="#2563EB"
-            android:startColor="#0060A5FA"
-            android:type="sweep"
-            android:useLevel="false" />
-    </shape>
-</rotate>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape
+            android:innerRadius="39dp"
+            android:shape="ring"
+            android:thickness="8dp"
+            android:useLevel="false">
+            <solid android:color="#593F3F46" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <rotate
+            android:fromDegrees="-90"
+            android:pivotX="50%"
+            android:pivotY="50%"
+            android:toDegrees="-90">
+            <shape
+                android:innerRadius="39dp"
+                android:shape="ring"
+                android:thickness="8dp"
+                android:useLevel="true">
+                <gradient
+                    android:centerColor="#3B82F6"
+                    android:endColor="#1D4ED8"
+                    android:startColor="#60A5FA"
+                    android:type="sweep"
+                    android:useLevel="false" />
+            </shape>
+        </rotate>
+    </item>
+</layer-list>
 `,
   },
   {
@@ -7768,7 +7784,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#181920" />
+    <solid android:color="#171820" />
     <corners android:radius="12dp" />
 </shape>
 `,
@@ -7809,10 +7825,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="oval">
-    <solid android:color="#8C181920" />
-    <stroke
-        android:width="1dp"
-        android:color="#33FFFFFF" />
+    <solid android:color="#BF3F3F46" />
 </shape>
 `,
   },
@@ -7890,11 +7903,27 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
     code: `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#23252F" />
+    <solid android:color="#20222C" />
     <corners android:radius="12dp" />
     <stroke
         android:width="1dp"
         android:color="#3F3F46" />
+</shape>
+`,
+  },
+  {
+    id: 'bg-gallery-cta-rect',
+    filename: 'bg_gallery_cta_rect.xml',
+    repoPath: 'app/src/main/res/drawable/bg_gallery_cta_rect.xml',
+    language: 'xml',
+    code: `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:endColor="#2563EB"
+        android:startColor="#0891B2" />
+    <corners android:radius="12dp" />
 </shape>
 `,
   },
