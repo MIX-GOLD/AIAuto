@@ -3578,7 +3578,7 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="إعداد الكتابة التلقائية بالإنجليزية"
+                    android:text="إعداد الكتابة التلقائية بالكيبورد"
                     android:textColor="#F4F4F5"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -3587,9 +3587,32 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="معالج يرشدك خطوة بخطوة لتفعيل خدمة النقر وإضافة English واختبار التبديل التلقائي."
+                    android:text="عند القفل (الإيقاف): تتم كتابة الأسماء مباشرة بدون كيبورد. عند التفعيل: تُستخدم لوحة المفاتيح وخدمة النقر التلقائي."
                     android:textColor="#A1A1AA"
                     android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="4dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="تفعيل الكتابة بالكيبورد (قفل / فتح)"
+                        android:textColor="#E4E4E7"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/swKeyboardTyping"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnKeyboardSetup"
@@ -7766,6 +7789,36 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
             android:text="تحميل المحدد كملف ZIP"
             android:textColor="#F4F4F5"
             android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rowMenuKeyboardTyping"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="18dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="الكتابة بالكيبورد"
+            android:src="@drawable/ic_pencil_cyan" />
+
+        <TextView
+            android:id="@+id/tvMenuKeyboardTyping"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start|center_vertical"
+            android:text="الكتابة بالكيبورد: مقفول (بدون كيبورد)"
+            android:textColor="#D4D4D8"
+            android:textSize="13.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 

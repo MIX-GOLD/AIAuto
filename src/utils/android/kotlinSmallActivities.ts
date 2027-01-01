@@ -717,6 +717,17 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, KeyboardSetupActivity::class.java))
         }
 
+        val swKeyboardTyping = findViewById<SwitchCompat>(R.id.swKeyboardTyping)
+        swKeyboardTyping.isChecked = AppSettingsStore.isKeyboardTypingEnabled(this)
+        swKeyboardTyping.setOnCheckedChangeListener { _, checked ->
+            AppSettingsStore.setKeyboardTypingEnabled(this, checked)
+            Toast.makeText(
+                this,
+                if (checked) "تم تفعيل الكتابة بالكيبورد" else "تم قفل الكتابة بالكيبورد (كتابة بدون كيبورد)",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
         val swDeepScan = findViewById<SwitchCompat>(R.id.swDeepScan)
         val swFullRes = findViewById<SwitchCompat>(R.id.swFullRes)
         val swMinSize200 = findViewById<SwitchCompat>(R.id.swMinSize200)
@@ -858,6 +869,12 @@ class SettingsActivity : AppCompatActivity() {
                 .setNegativeButton("إلغاء", null)
                 .show()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        findViewById<SwitchCompat>(R.id.swKeyboardTyping)?.isChecked =
+            AppSettingsStore.isKeyboardTypingEnabled(this)
     }
 
     private fun refreshOpenRouterCard() {
@@ -1138,6 +1155,7 @@ class SettingsActivity : AppCompatActivity() {
         val aiPageDirection = AppSettingsStore.getAiPageDirection(this)
         val aiDeleteSpeed = AppSettingsStore.getAiDeleteSpeed(this)
         val aiPageSpeed = AppSettingsStore.getAiPageSpeed(this)
+        val keyboardTypingEnabled = AppSettingsStore.isKeyboardTypingEnabled(this)
         val settingsObj = JSONObject().apply {
             put("defaultGoogleMode", if (homeMode == "images") "images" else "web")
             put("autoOpenPastedUrl", true)
@@ -1154,6 +1172,7 @@ class SettingsActivity : AppCompatActivity() {
             put("aiPageDirection", aiPageDirection)
             put("aiDeleteSpeed", aiDeleteSpeed)
             put("aiPageSpeed", aiPageSpeed)
+            put("keyboardTypingEnabled", keyboardTypingEnabled)
         }
         return JSONObject().apply {
             put("schemaVersion", 2)
@@ -1175,6 +1194,7 @@ class SettingsActivity : AppCompatActivity() {
             put("aiPageDirection", aiPageDirection)
             put("aiDeleteSpeed", aiDeleteSpeed)
             put("aiPageSpeed", aiPageSpeed)
+            put("keyboardTypingEnabled", keyboardTypingEnabled)
             put("history", arr)
             put("visits", visits)
             put("bookmarks", bookmarks)
@@ -1388,6 +1408,7 @@ class SettingsActivity : AppCompatActivity() {
                 if (hasKey("aiPageDirection")) AppSettingsStore.setAiPageDirection(this, optStr("aiPageDirection"))
                 if (hasKey("aiDeleteSpeed")) AppSettingsStore.setAiDeleteSpeed(this, optStr("aiDeleteSpeed"))
                 if (hasKey("aiPageSpeed")) AppSettingsStore.setAiPageSpeed(this, optStr("aiPageSpeed"))
+                if (hasKey("keyboardTypingEnabled")) AppSettingsStore.setKeyboardTypingEnabled(this, optBool("keyboardTypingEnabled"))
 
                 if (records != null) DownloadHistoryStore.replaceAll(this, records)
                 if (visits != null) BrowsingHistoryStore.replaceAll(this, visits)

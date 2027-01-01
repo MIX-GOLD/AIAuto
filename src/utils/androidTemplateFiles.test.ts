@@ -865,6 +865,47 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.ok(archive.byteLength > 20000);
 });
 
+test('v3.30 NewFolder default (no forced WebImage), no tags sidecar download, and keyboard typing lock/enable toggle', () => {
+  const appStorage = ANDROID_SOURCE_FILES.find((f) => f.filename === 'AppStorage.kt');
+  const gallery = ANDROID_SOURCE_FILES.find((f) => f.filename === 'GalleryActivity.kt');
+  const browser = ANDROID_SOURCE_FILES.find((f) => f.filename === 'BrowserActivity.kt');
+  const settings = ANDROID_SOURCE_FILES.find((f) => f.filename === 'SettingsActivity.kt');
+  const keyboardSetup = ANDROID_SOURCE_FILES.find((f) => f.filename === 'KeyboardSetupActivity.kt');
+  const settingsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_settings.xml');
+  const popupGalMenuXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'popup_gallery_menu.xml');
+
+  assert.ok(
+    appStorage && gallery && browser && settings && keyboardSetup && settingsXml && popupGalMenuXml,
+  );
+
+  // 1) NewFolder default instead of forced WebImage
+  assert.match(gallery.code, /private var lastSelectedSaveTarget = "NewFolder"/);
+  assert.match(gallery.code, /var activeTargetId = if \(autoChooseNewFolder\) "NewFolder" else lastSelectedSaveTarget/);
+  assert.match(gallery.code, /"NewFolder" -> \{[\s\S]*?runSaveToDevice\(targets,\s*safeBatchName\)/);
+  assert.match(appStorage.code, /fun ensureDownloadsFolderReady\(/);
+  assert.match(browser.code, /fun isPendingFreeimageLocalBatchReady\(\): Boolean[\s\S]*?val folderPrefix = "Downloads\/"/);
+  assert.doesNotMatch(browser.code, /val folderPrefix = "Downloads\/\$\{ImageNetworkHelper\.WEB_IMAGE_FOLDER\}\/"/);
+
+  // 2) No tags.txt sidecar file downloaded during image, ZIP, ImgBB, or Pixiv folder saves
+  assert.doesNotMatch(gallery.code, /savePixivTagsSidecar/);
+  assert.doesNotMatch(gallery.code, /ملف الوسوم: تعذر حفظه/);
+  assert.doesNotMatch(browser.code, /ImageNetworkHelper\.saveTextFileToDownloads\(this,\s*"tags\.txt"/);
+
+  // 3) Keyboard typing lock/enable toggle (default locked = direct input without soft keyboard)
+  assert.match(appStorage.code, /private const val KEY_KEYBOARD_TYPING_ENABLED = "keyboard_typing_enabled"/);
+  assert.match(appStorage.code, /fun isKeyboardTypingEnabled\(context: Context\): Boolean =\s*context\.getSharedPreferences\(PREFS, Context\.MODE_PRIVATE\)\s*\.getBoolean\(KEY_KEYBOARD_TYPING_ENABLED, false\)/);
+  assert.match(appStorage.code, /fun setKeyboardTypingEnabled\(context: Context, enabled: Boolean\)/);
+  assert.match(settingsXml.code, /id="@\+id\/swKeyboardTyping"/);
+  assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuKeyboardTyping"/);
+  assert.match(settings.code, /R\.id\.swKeyboardTyping/);
+  assert.match(settings.code, /put\("keyboardTypingEnabled",\s*keyboardTypingEnabled\)/);
+  assert.match(keyboardSetup.code, /AppSettingsStore\.setKeyboardTypingEnabled\(/);
+  assert.match(gallery.code, /btnKeyboardLockToggle/);
+  assert.match(gallery.code, /rowMenuKeyboardTyping/);
+  assert.match(gallery.code, /private fun tryStartPendingKeyboardTyping\(\) \{[\s\S]*?if \(!AppSettingsStore\.isKeyboardTypingEnabled\(this\)\)/);
+  assert.match(browser.code, /val keyboardTypingEnabled = AppSettingsStore\.isKeyboardTypingEnabled\(this\)/);
+});
+
 test('Exported Android project has valid Kotlin escapes and no illegal Regex escapes in AppStorage.kt or any .kt/.kts file', () => {
   const entries = getAndroidProjectZipEntries();
   const appStorageEntry = entries.find((e) => e.path.endsWith('/AppStorage.kt'));

@@ -206,7 +206,7 @@ export const ExtractedImagesView: React.FC<ExtractedImagesViewProps> = ({
   const [outputFormat, setOutputFormat] = useState<DownloadFormat>(
     () => initialPrefsRef.current.outputFormat,
   );
-  const [selectedFolder, setSelectedFolder] = useState<SaveFolderTarget>('WebImage');
+  const [selectedFolder, setSelectedFolder] = useState<SaveFolderTarget>('NewFolder');
   const [customFolderName, setCustomFolderName] = useState('Ofoq_Collection');
   const [incognitoSave, setIncognitoSave] = useState(false);
 

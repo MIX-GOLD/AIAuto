@@ -1177,10 +1177,10 @@ export const SaveFolderSheet: React.FC<SaveFolderSheetProps> = ({
     icon: React.ReactNode;
   }> = [
     {
-      id: 'WebImage',
-      label: 'WebImage',
+      id: 'NewFolder',
+      label: 'مجلد جديد',
       pinned: true,
-      icon: <FolderOpen className="h-9 w-9" aria-hidden="true" />,
+      icon: <FolderPlus className="h-9 w-9" aria-hidden="true" />,
     },
     {
       id: 'SDCard',
@@ -1188,9 +1188,9 @@ export const SaveFolderSheet: React.FC<SaveFolderSheetProps> = ({
       icon: <HardDrive className="h-9 w-9" aria-hidden="true" />,
     },
     {
-      id: 'NewFolder',
-      label: 'مجلد جديد',
-      icon: <FolderPlus className="h-9 w-9" aria-hidden="true" />,
+      id: 'WebImage',
+      label: 'WebImage',
+      icon: <FolderOpen className="h-9 w-9" aria-hidden="true" />,
     },
     {
       id: 'Download',
