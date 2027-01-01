@@ -243,12 +243,10 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(browser.code, /isWebPageLoading/);
   assert.match(browser.code, /scheduleAiCleanerAfterPageLoad/);
   assert.match(browser.code, /seekPopupDeleteSpeed/);
-  assert.match(browser.code, /seekPopupPageSpeed/);
   assert.match(browser.code, /startOnDemandScanAndOpenGallery/);
   assert.match(browser.code, /addSrcsetUrls/);
   assert.match(browser.code, /p\.urls\.regular/);
   assert.match(browser.code, /p\.urls\.small/);
-  assert.match(browser.code, /tvAiSpeedQuick/);
 
   // v2.43 ImgBB, Freeimage, and Smart Brain integration + baselineKeysSet fix
   assert.match(browser.code, /fun showAutoTypingPixivFolderDialog/);
@@ -904,6 +902,74 @@ test('v3.30 NewFolder default (no forced WebImage), no tags sidecar download, an
   assert.match(gallery.code, /rowMenuKeyboardTyping/);
   assert.match(gallery.code, /private fun tryStartPendingKeyboardTyping\(\) \{[\s\S]*?if \(!AppSettingsStore\.isKeyboardTypingEnabled\(this\)\)/);
   assert.match(browser.code, /val keyboardTypingEnabled = AppSettingsStore\.isKeyboardTypingEnabled\(this\)/);
+});
+
+test('Top green auto-page bar removed, folder & filename inputs default empty with locked keyboard, and first-load WebView visibility/navigation fixed', () => {
+  const activityBrowserXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_browser.xml');
+  const popupAiControlsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'popup_ai_controls.xml');
+  const browser = ANDROID_SOURCE_FILES.find((f) => f.filename === 'BrowserActivity.kt');
+  const gallery = ANDROID_SOURCE_FILES.find((f) => f.filename === 'GalleryActivity.kt');
+  const appStorage = ANDROID_SOURCE_FILES.find((f) => f.filename === 'AppStorage.kt');
+
+  assert.ok(activityBrowserXml && popupAiControlsXml && browser && gallery && appStorage);
+
+  // 1) Green top bar and auto-page timers removed while bottom AI تلقائي pill remains intact
+  for (const forbidden of [
+    'aiStatusBar',
+    'tvAiStatusBanner',
+    'tvAiTimerBadge',
+    'pbAiTimer',
+    'btnAiPagePrev',
+    'btnAiPageOff',
+    'btnAiPageNext',
+    'seekPopupPageSpeed',
+    'tvPopupAiTimer',
+    'pbPopupAiTimer',
+    'btnPopupAiPrev',
+    'btnPopupAiOff',
+    'btnPopupAiNext',
+  ]) {
+    const idRe = new RegExp(`\\b${forbidden}\\b`);
+    assert.ok(!idRe.test(activityBrowserXml.code), `activity_browser.xml must not include ${forbidden}`);
+    assert.ok(!idRe.test(popupAiControlsXml.code), `popup_ai_controls.xml must not include ${forbidden}`);
+  }
+  for (const forbiddenKotlin of [
+    'aiStatusBar',
+    'aiCountdownRunnable',
+    'aiPollRunnable',
+    'aiPopupTimerUpdater',
+    'updateAiCountdownUi',
+    'updateAiPageDirection',
+    'updateAiPageDelayMs',
+    'scheduleAiAutoPollIfNeeded',
+    'stepPixivPage',
+    'onAiAutoNavigate',
+  ]) {
+    assert.ok(!browser.code.includes(forbiddenKotlin), `BrowserActivity.kt must not include ${forbiddenKotlin}`);
+  }
+  assert.match(activityBrowserXml.code, /id="@\+id\/btnAiAutoToggle"/);
+  assert.match(browser.code, /btnAiAutoToggle\.setOnClickListener \{ showAiControlDialog\(\) \}/);
+  assert.match(browser.code, /private fun startBrowserAiFabAnimation\(\)/);
+
+  // 2) "اسم المجلد الجديد" defaults empty (not "MyCollection") and keeps keyboard locked unless enabled
+  assert.match(gallery.code, /var customFolderDraft = ""/);
+  assert.match(gallery.code, /val etNewFolder = EditText\(this\)\.apply \{[\s\S]*?hint = "اسم المجلد الجديد"[\s\S]*?setText\(""\)/);
+  assert.match(gallery.code, /etNewFolder[\s\S]*?showSoftInputOnFocus = AppSettingsStore\.isKeyboardTypingEnabled/);
+
+  // 3) "اسم الملف" defaults empty (no "prefix" or "hair eyelash flesh" on manual open) and locks keyboard
+  assert.match(gallery.code, /private var customPrefix = ""/);
+  assert.match(appStorage.code, /customPrefix = \(prefs\.getString\(KEY_GAL_CUSTOM_PREFIX, ""\)/);
+  assert.match(gallery.code, /val generatedPrefix = if \(autoSelectAndOpenOptionsStarted && aiAutoFilenameEditorPending\)/);
+  assert.match(gallery.code, /val etPrefix = EditText\(this\)\.apply \{[\s\S]*?hint = "اسم الملف"[\s\S]*?setText\(if \(customPrefix == "prefix"\) "" else customPrefix\)/);
+  assert.match(gallery.code, /etPrefix\.showSoftInputOnFocus = keyboardTypingEnabled/);
+  assert.match(gallery.code, /if \(autoSelectAndOpenOptionsStarted && !autoTypedPrefix\.isNullOrBlank\(\)\)/);
+
+  // 4) First-load / first-tab-switch WebView fixes (no about:blank deferral, no premature cancellation in onResume)
+  assert.doesNotMatch(browser.code, /webView\.loadUrl\("about:blank"\)/);
+  assert.match(browser.code, /webView\.setBackgroundColor\(Color\.parseColor\("#0F1117"\)\)/);
+  assert.match(browser.code, /webView\.visibility = View\.VISIBLE[\s\S]*?webView\.onResume\(\)[\s\S]*?webView\.resumeTimers\(\)/);
+  assert.match(browser.code, /override fun onResume\(\)[\s\S]*?!isWebPageLoading &&[\s\S]*?\(webView\.url\.isNullOrBlank\(\) \|\| webView\.url == "about:blank"\)/);
+  assert.match(browser.code, /private fun switchToTab\([\s\S]*?webView\.loadUrl\(target\.url\)/);
 });
 
 test('Exported Android project has valid Kotlin escapes and no illegal Regex escapes in AppStorage.kt or any .kt/.kts file', () => {
