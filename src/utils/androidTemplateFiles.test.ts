@@ -841,6 +841,22 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(browser.code, /حفظ\\s\*التغييرات/);
   assert.match(browser.code, /runStep7OnAlbumPage/);
 
+  // Freeimage Step 7 #top-bar hamburger detection, Back Flow (S -> My profile -> Profile Home), Duplicate Guard, Fail-Fast Stop, and AI Auto Stop Sync
+  assert.match(appStorage.code, /var pendingFreeimageAlbumSubmitted: Boolean = false/);
+  assert.match(appStorage.code, /fun hasCreatedAlbumTitle\(/);
+  assert.match(appStorage.code, /fun recordCreatedAlbumTitle\(/);
+  assert.match(gallery.code, /FreeimageUploadStore\.hasCreatedAlbumTitle\(this,\s*resolvedAlbumTitle\)/);
+  assert.match(browser.code, /#top-bar \[data-action="top-bar-menu-full"\]/);
+  assert.match(browser.code, /function findAccountBadgeBtn\(/);
+  assert.match(browser.code, /function findMyProfileMenuItem\(/);
+  assert.match(browser.code, /ملفي\\s\*الشخصي/);
+  assert.match(browser.code, /function runBackToProfileFlow\(/);
+  assert.match(browser.code, /function hasDuplicateAlbumInDom\(/);
+  assert.match(browser.code, /if \(isAlbumPageUrl\(\) && albumSubmitted\)/);
+  assert.match(browser.code, /fun stopAllAiAutoAndSmartBrainAutomations\(/);
+  assert.match(browser.code, /window\.__ofoqFreeimageAlbumAborted = true/);
+  assert.match(browser.code, /"awaiting_login", "duplicate_album", "failed" ->/);
+
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
   }
