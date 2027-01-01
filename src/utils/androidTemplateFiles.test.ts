@@ -864,3 +864,103 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   const archive = buildZipArchive(getAndroidProjectZipEntries());
   assert.ok(archive.byteLength > 20000);
 });
+
+test('Exported Android project has valid Kotlin escapes and no illegal Regex escapes in AppStorage.kt or any .kt/.kts file', () => {
+  const entries = getAndroidProjectZipEntries();
+  const appStorageEntry = entries.find((e) => e.path.endsWith('/AppStorage.kt'));
+  assert.ok(appStorageEntry, 'AppStorage.kt must exist in exported Android project');
+
+  // Verify the two Freeimage album title normalizers emit valid Kotlin Regex("\\s+") and never Regex("\s+")
+  assert.match(
+    appStorageEntry.content,
+    /fun normalizeFreeimageAlbumTitleKey\(rawTitle: String\): String =\s*rawTitle\.trim\(\)\.replace\(Regex\("\\\\s\+"\), " "\)\.lowercase\(Locale\.ROOT\)/,
+  );
+  assert.match(
+    appStorageEntry.content,
+    /fun normalizeTitleKey\(rawTitle: String\): String =\s*rawTitle\.trim\(\)\.replace\(Regex\("\\\\s\+"\), " "\)\.lowercase\(Locale\.ROOT\)/,
+  );
+  assert.doesNotMatch(appStorageEntry.content, /Regex\("(?<!\\)\\s\+"\)/);
+
+  // Full-project Kotlin & Gradle script string/char-literal escape validator
+  const validKotlinEscapes = new Set(['t', 'b', 'n', 'r', "'", '"', '\\', '$', 'u']);
+  const violations: string[] = [];
+
+  for (const entry of entries) {
+    if (!entry.path.endsWith('.kt') && !entry.path.endsWith('.kts')) continue;
+    const code = entry.content;
+    const lines = code.split('\n');
+    let i = 0;
+    let line = 1;
+    let col = 1;
+    let mode: 'code' | 'str' | 'raw' | 'linecmt' | 'blkcmt' = 'code';
+
+    while (i < code.length) {
+      const ch = code[i];
+      const nxt = code[i + 1] ?? '';
+
+      if (mode === 'linecmt') {
+        if (ch === '\n') mode = 'code';
+      } else if (mode === 'blkcmt') {
+        if (ch === '*' && nxt === '/') {
+          mode = 'code';
+          i += 1;
+          col += 1;
+        }
+      } else if (mode === 'raw') {
+        if (code.slice(i, i + 3) === '"""') {
+          mode = 'code';
+          i += 2;
+          col += 2;
+        }
+      } else if (mode === 'str') {
+        if (ch === '\\') {
+          if (!validKotlinEscapes.has(nxt)) {
+            violations.push(`${entry.path}:${line}:${col} Illegal escape '\\${nxt}' -> ${lines[line - 1].trim()}`);
+          } else if (nxt === 'u' && !/^[0-9a-fA-F]{4}$/.test(code.slice(i + 2, i + 6))) {
+            violations.push(`${entry.path}:${line}:${col} Invalid \\uXXXX escape -> ${lines[line - 1].trim()}`);
+          }
+          i += 1;
+          col += 1;
+        } else if (ch === '"') {
+          mode = 'code';
+        } else if (ch === '\n') {
+          violations.push(`${entry.path}:${line}:${col} Unterminated Kotlin string literal -> ${lines[line - 1].trim()}`);
+          mode = 'code';
+        }
+      } else {
+        if (ch === '/' && nxt === '/') {
+          mode = 'linecmt';
+          i += 1;
+          col += 1;
+        } else if (ch === '/' && nxt === '*') {
+          mode = 'blkcmt';
+          i += 1;
+          col += 1;
+        } else if (code.slice(i, i + 3) === '"""') {
+          mode = 'raw';
+          i += 2;
+          col += 2;
+        } else if (ch === '"') {
+          mode = 'str';
+        }
+      }
+
+      if (ch === '\n') {
+        line += 1;
+        col = 1;
+      } else {
+        col += 1;
+      }
+      i += 1;
+    }
+
+    // Also guard against unescaped Regex("\...") patterns in any line
+    lines.forEach((ln, idx) => {
+      if (ln.includes('Regex(') && /Regex\("([^"\n]*?)(?<!\\)\\([^\\tbnr'"$u])/.test(ln)) {
+        violations.push(`${entry.path}:${idx + 1} Invalid Regex escape -> ${ln.trim()}`);
+      }
+    });
+  }
+
+  assert.deepEqual(violations, []);
+});

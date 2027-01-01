@@ -32,6 +32,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Verify Android templates and Kotlin escapes before sync
+        run: npx --yes tsx@4.21.0 --test src/utils/androidTemplateFiles.test.ts
+
       - name: Export Android templates and sync target repository
         run: npx --yes tsx@4.21.0 scripts/sync-ofoqsmart.ts
         env:
