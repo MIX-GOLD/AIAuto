@@ -151,6 +151,21 @@ test('GitHub workflow supports unzipping OfoqSmart-Android.zip and uploads APK a
   assert.match(AI_HANDOFF_PROMPT, /3\.22/);
   assert.match(GITHUB_WORKFLOW_YAML, /run-name: Build OfoqSmart v3\.22/);
   assert.match(GITHUB_WORKFLOW_YAML, /permissions:\s*\n\s*contents: write/);
+  assert.match(GITHUB_WORKFLOW_YAML, /actions:\s*write/);
+  assert.match(GITHUB_WORKFLOW_YAML, /name: Remove previous failed runs after successful release/);
+  assert.match(GITHUB_WORKFLOW_YAML, /actions\/workflows\/build-apk\.yml\/runs\?per_page=100/);
+  assert.match(GITHUB_WORKFLOW_YAML, /\.status == "completed"/);
+  assert.match(GITHUB_WORKFLOW_YAML, /\.conclusion == "failure"/);
+  assert.match(GITHUB_WORKFLOW_YAML, /\.display_title == \$expected/);
+  assert.match(GITHUB_WORKFLOW_YAML, /gh api --method DELETE/);
+  assert.match(GITHUB_WORKFLOW_YAML, /\(\.id \| tostring\) != \$current/);
+  const publishStepIndex = GITHUB_WORKFLOW_YAML.indexOf('- name: Publish direct APK download');
+  const cleanupStepIndex = GITHUB_WORKFLOW_YAML.indexOf('- name: Remove previous failed runs after successful release');
+  const failureSummaryStepIndex = GITHUB_WORKFLOW_YAML.indexOf('- name: Report build failure summary');
+  assert.ok(
+    publishStepIndex >= 0 && publishStepIndex < cleanupStepIndex && cleanupStepIndex < failureSummaryStepIndex,
+    'Failed-run cleanup must run only after the APK Release publish step',
+  );
   assert.match(GITHUB_WORKFLOW_YAML, /push:\s*\n\s*branches: \[ main, master \]/);
   assert.match(GITHUB_WORKFLOW_YAML, new RegExp(ANDROID_ZIP_FILENAME));
   assert.match(GITHUB_WORKFLOW_YAML, /unzip -o OfoqSmart-Android\.zip/);
