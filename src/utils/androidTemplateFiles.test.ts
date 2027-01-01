@@ -824,6 +824,23 @@ test('Android ZIP archive includes OfoqSmart v3.22 features, Smart Brain, Traini
   assert.match(browser.code, /pendingTabNavigationRunnable\?\.let \{ webView\.removeCallbacks\(it\) \}/);
   assert.match(browser.code, /loadSeq == navigationSeq/);
 
+  // Freeimage.host auto album creation (Steps 0-7: Profile Home -> Create Album -> Title -> Tags -> Private only -> Save -> Menu ☰)
+  assert.match(appStorage.code, /var pendingFreeimageCreateAlbumFirst: Boolean = false/);
+  assert.match(appStorage.code, /var pendingFreeimageAlbumMenuOpened: Boolean = false/);
+  assert.match(appStorage.code, /fun getFreeimageProfileUrl\(/);
+  assert.match(appStorage.code, /fun setFreeimageProfileUrl\(/);
+  assert.match(gallery.code, /AppSessionData\.pendingFreeimageCreateAlbumFirst = true/);
+  assert.match(gallery.code, /AppSettingsStore\.getFreeimageProfileUrl\(this\)/);
+  assert.doesNotMatch(gallery.code, /putExtra\(BrowserActivity\.EXTRA_INITIAL_URL,\s*"https:\/\/freeimage\.host\/upload"\)/);
+  assert.match(browser.code, /fun onFreeimageProfileDiscovered\(/);
+  assert.match(browser.code, /fun onFreeimageNativeTap\(/);
+  assert.match(browser.code, /fun onFreeimageAlbumStage\(/);
+  assert.match(browser.code, /fun installFreeimageAutoCreateAlbumScript\(/);
+  assert.match(browser.code, /إنشاء\\s\*ألبوم\\s\*جديد/);
+  assert.match(browser.code, /أنا\\s\*فقط/);
+  assert.match(browser.code, /حفظ\\s\*التغييرات/);
+  assert.match(browser.code, /runStep7OnAlbumPage/);
+
   for (const file of ANDROID_SOURCE_FILES) {
     assert.doesNotMatch(file.code, /manus/i, `Unexpected Manus reference in ${file.repoPath}`);
   }
