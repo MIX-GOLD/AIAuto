@@ -1071,3 +1071,55 @@ test('Exported Android project has valid Kotlin escapes and no illegal Regex esc
 
   assert.deepEqual(violations, []);
 });
+
+test('smart cursor enforces exact arrow-tip alignment, visualViewport mapping, arrival-gated clicks, and continuous AI Auto overlay visibility', () => {
+  const browserXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_browser.xml');
+  const galleryXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'activity_gallery.xml');
+  const optionsXml = ANDROID_SOURCE_FILES.find((f) => f.filename === 'dialog_download_options.xml');
+  const browserKt = ANDROID_SOURCE_FILES.find((f) => f.filename === 'BrowserActivity.kt');
+  const galleryKt = ANDROID_SOURCE_FILES.find((f) => f.filename === 'GalleryActivity.kt');
+  assert.ok(browserXml && galleryXml && optionsXml && browserKt && galleryKt);
+
+  // 1) Root FrameLayout hosts decoupled LTR cursor wrap & sibling label above all bars/tabs
+  assert.match(browserXml.code, /android:id="@\+\id\/browserRootFrame"/);
+  assert.match(galleryXml.code, /android:id="@\+\id\/galleryRootFrame"/);
+  for (const xml of [browserXml.code, galleryXml.code, optionsXml.code]) {
+    assert.match(xml, /android:layoutDirection="ltr"/);
+    assert.match(xml, /android:elevation="64dp"/);
+    assert.match(xml, /android:layout_marginLeft="21\.5dp"/);
+    assert.match(xml, /android:layout_marginTop="22\.5dp"/);
+  }
+
+  // 2) Arrow-tip pivot locked at SVG tip (4.5dp, 3.5dp) so click scale never shifts tip
+  assert.match(browserKt.code, /viewBrowserAiCursor\.pivotX\s*=\s*4\.5f\s*\*\s*cursorDensity/);
+  assert.match(browserKt.code, /viewBrowserAiCursor\.pivotY\s*=\s*3\.5f\s*\*\s*cursorDensity/);
+  assert.match(galleryKt.code, /viewGalleryAiCursor\.pivotX\s*=\s*4\.5f\s*\*\s*cursorDensity/);
+  assert.match(galleryKt.code, /viewGalleryAiCursor\.pivotY\s*=\s*3\.5f\s*\*\s*cursorDensity/);
+
+  // 3) Unified visualViewport coordinate mapping & arrival-gated web taps (no simultaneous clicks)
+  assert.match(browserKt.code, /fun smartCursorJsPrelude\(\)/);
+  assert.match(browserKt.code, /window\.visualViewport/);
+  assert.match(browserKt.code, /fun webNormalizedToRootPoint\(/);
+  assert.match(browserKt.code, /fun onAiCursorTapWeb\(/);
+  assert.match(browserKt.code, /window\.__ofoqOnNativeCursorArrived/);
+  assert.match(browserKt.code, /withEndAction\s*\{\s*performArrival\(\)\s*\}/);
+  assert.doesNotMatch(browserKt.code, /__ofoq_human_cursor/);
+  assert.doesNotMatch(browserKt.code, /function dispatchRealTap\(/);
+
+  // 4) Continuous visibility while AI Auto is active (hide only on force/off)
+  assert.match(browserKt.code, /fun isBrowserAiAutoActiveForCursor\(/);
+  assert.match(browserKt.code, /fun ensureBrowserAiCursorVisible\(/);
+  assert.match(browserKt.code, /fun hideBrowserAiCursor\(force: Boolean = false\)/);
+  assert.match(galleryKt.code, /fun ensureGalleryAiCursorVisible\(/);
+  assert.match(galleryKt.code, /fun hideGalleryAiCursor\(force: Boolean = false\)/);
+  assert.match(galleryKt.code, /if \(!isGalleryAiAutoFlowActive\(\)\) \{\s*hideGalleryAiCursor\(force = true\)/);
+
+  // 5) Dialog/AlertDialog window overlay cursor + arrival-gated selection in Gallery
+  assert.match(browserKt.code, /fun clickViewWithWindowCursor\(/);
+  assert.match(galleryKt.code, /fun clickViewWithWindowCursor\(/);
+  assert.match(galleryKt.code, /withEndAction\s*\{\s*performArrival\(\)\s*\}/);
+  assert.match(galleryKt.code, /onArrived\s*=\s*\{/);
+  assert.doesNotMatch(galleryKt.code, /editor\.getButton\(AlertDialog\.BUTTON_POSITIVE\)\?\.performClick\(\)/);
+  assert.doesNotMatch(galleryKt.code, /titleDialog\.getButton\(AlertDialog\.BUTTON_POSITIVE\)\.performClick\(\)/);
+});
+
