@@ -1123,3 +1123,90 @@ test('smart cursor enforces exact arrow-tip alignment, visualViewport mapping, a
   assert.doesNotMatch(galleryKt.code, /titleDialog\.getButton\(AlertDialog\.BUTTON_POSITIVE\)\.performClick\(\)/);
 });
 
+test('Exported project prevents Kotlin val-shadowing inside .apply{} blocks and uses overlayTag + this.tag in clickViewWithWindowCursor', () => {
+  const entries = getAndroidProjectZipEntries();
+  const browserEntry = entries.find((e) => e.path.endsWith('/BrowserActivity.kt'));
+  const galleryEntry = entries.find((e) => e.path.endsWith('/GalleryActivity.kt'));
+  assert.ok(browserEntry && galleryEntry, 'BrowserActivity.kt and GalleryActivity.kt must exist in exported project');
+
+  for (const activityEntry of [browserEntry, galleryEntry]) {
+    const fnStart = activityEntry.content.indexOf('private fun clickViewWithWindowCursor(');
+    assert.ok(fnStart >= 0, `${activityEntry.path} must define clickViewWithWindowCursor`);
+    const fnEnd = activityEntry.content.indexOf('\n    private fun ', fnStart + 10);
+    const fnBody = fnEnd > fnStart ? activityEntry.content.slice(fnStart, fnEnd) : activityEntry.content.slice(fnStart);
+
+    assert.match(fnBody, /val overlayTag = "ofoq_dialog_smart_cursor"/);
+    assert.match(fnBody, /decor\.findViewWithTag<FrameLayout>\(overlayTag\)/);
+    assert.match(fnBody, /this\.tag = overlayTag/);
+    assert.match(fnBody, /this\.tag = "arrow"/);
+    assert.match(fnBody, /this\.tag = "reticle"/);
+    assert.doesNotMatch(fnBody, /\bval tag\b/);
+    assert.doesNotMatch(fnBody, /^\s+tag\s*=/m);
+  }
+
+  // Project-wide Kotlin val-shadowing check inside .apply { ... } blocks across all exported .kt files
+  const shadowViolations: string[] = [];
+  for (const entry of entries) {
+    if (!entry.path.endsWith('.kt')) continue;
+    const lines = entry.content.split('\n');
+    const funScopes: Array<{ startLine: number; vals: Set<string>; depth: number }> = [];
+    let braceDepth = 0;
+
+    for (let idx = 0; idx < lines.length; idx++) {
+      const line = lines[idx];
+      const trimmed = line.trim();
+
+      if (/^(?:private\s+|override\s+|suspend\s+|internal\s+|public\s+|protected\s+)?fun\s+\w+/.test(trimmed)) {
+        const vals = new Set<string>();
+        const paramMatch = trimmed.match(/\(([^)]*)\)/);
+        if (paramMatch) {
+          for (const p of paramMatch[1].split(',')) {
+            const m = p.trim().match(/^(\w+)\s*:/);
+            if (m) vals.add(m[1]);
+          }
+        }
+        funScopes.push({ startLine: idx + 1, vals, depth: braceDepth });
+      }
+
+      const valDecl = trimmed.match(/^val\s+(\w+)\b/);
+      if (valDecl && funScopes.length > 0) {
+        funScopes[funScopes.length - 1].vals.add(valDecl[1]);
+      }
+
+      if (/\.apply\s*\{/.test(trimmed) && funScopes.length > 0) {
+        const currentVals = funScopes[funScopes.length - 1].vals;
+        let applyDepth = 0;
+        for (let j = idx; j < lines.length; j++) {
+          const l = lines[j];
+          for (const ch of l) {
+            if (ch === '{') applyDepth++;
+            else if (ch === '}') applyDepth--;
+          }
+          if (j > idx) {
+            const assign = l.trim().match(/^([a-zA-Z_]\w*)\s*=/);
+            if (assign && currentVals.has(assign[1])) {
+              shadowViolations.push(
+                `${entry.path}:${j + 1} assigns "${assign[1]}" inside .apply{} while local val "${assign[1]}" exists in fun starting at line ${funScopes[funScopes.length - 1].startLine}`,
+              );
+            }
+          }
+          if (applyDepth <= 0) break;
+        }
+      }
+
+      for (const ch of line) {
+        if (ch === '{') braceDepth++;
+        else if (ch === '}') {
+          braceDepth--;
+          while (funScopes.length > 0 && braceDepth <= funScopes[funScopes.length - 1].depth) {
+            funScopes.pop();
+          }
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(shadowViolations, []);
+});
+
+
