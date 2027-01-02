@@ -3036,17 +3036,15 @@ class GalleryActivity : AppCompatActivity() {
                     val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
                     imm?.hideSoftInputFromWindow(etPrefix.windowToken, 0)
                     tvInlineAutoStatus.visibility = View.VISIBLE
-                    tvInlineAutoStatus.text = "الكتابة بالكيبورد مقفولة — جاري الكتابة بالماوس الذكي..."
-                    cancelAutoTypeSession = startSmartCursorCharTyping(
+                    tvInlineAutoStatus.text = "وضع بدون كيبورد — جاري كتابة اسم الملف حرفًا بحرف..."
+                    cancelAutoTypeSession = startDirectNoKeyboardCharTyping(
                         targetWindow = editor.window,
                         targetEditText = etPrefix,
                         confirmButton = saveBtn,
                         rawText = preparedPrefix,
                         maxLength = 36,
-                        fieldClickLabel = "نقر · حقل اسم الملف",
                         confirmClickLabel = "نقر · حفظ الاسم",
                         statusView = tvInlineAutoStatus,
-                        keepKeyboardLocked = true,
                         isStillActive = {
                             !isFinishing && !isDestroyed && editor.isShowing && !editorSaved && isGalleryAiAutoFlowActive()
                         }
@@ -3269,18 +3267,16 @@ class GalleryActivity : AppCompatActivity() {
         return { cancelSession() }
     }
 
-    private fun startSmartCursorCharTyping(
+    private fun startDirectNoKeyboardCharTyping(
         targetWindow: Window?,
         targetEditText: EditText,
         confirmButton: View?,
         rawText: String,
         maxLength: Int,
-        fieldClickLabel: String,
         confirmClickLabel: String,
         statusView: TextView? = null,
-        keepKeyboardLocked: Boolean = true,
         isStillActive: () -> Boolean,
-        beforeFieldClick: (() -> Unit)? = null
+        beforeTyping: (() -> Unit)? = null
     ): () -> Unit {
         val targetText = rawText.replace(Regex("\\\\s+"), " ").trim().take(maxLength)
         var cancelled = false
@@ -3302,8 +3298,7 @@ class GalleryActivity : AppCompatActivity() {
             autoDownloadHandler.postDelayed(r, delayMs)
         }
 
-        fun enforceKeyboardLockIfNeeded() {
-            if (!keepKeyboardLocked) return
+        fun enforceKeyboardLocked() {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                 targetEditText.showSoftInputOnFocus = false
             }
@@ -3312,71 +3307,64 @@ class GalleryActivity : AppCompatActivity() {
             imm?.hideSoftInputFromWindow(targetEditText.windowToken, 0)
         }
 
-        enforceKeyboardLockIfNeeded()
+        enforceKeyboardLocked()
         if (targetText.isBlank()) {
             return { cancelSession() }
         }
 
-        postManaged(humanPauseMillis(280L, 420L)) {
-            beforeFieldClick?.invoke()
-            enforceKeyboardLockIfNeeded()
-            statusView?.visibility = View.VISIBLE
-            statusView?.text = "جاري النقر على الحقل بالماوس الذكي (الكيبورد مقفول)..."
-            clickViewWithWindowCursor(targetWindow, targetEditText, fieldClickLabel) {
-                if (cancelled || isFinishing || isDestroyed || !isStillActive()) return@clickViewWithWindowCursor
-                enforceKeyboardLockIfNeeded()
-                targetEditText.requestFocus()
-                enforceKeyboardLockIfNeeded()
+        postManaged(humanPauseMillis(240L, 360L)) {
+            beforeTyping?.invoke()
+            enforceKeyboardLocked()
 
-                val hadExisting = !targetEditText.text.isNullOrEmpty()
-                if (hadExisting) {
-                    statusView?.text = "تم النقر على الحقل — جاري مسح النص الموجود..."
-                    targetEditText.setText("")
-                    targetEditText.setSelection(0)
-                }
+            val hadExisting = !targetEditText.text.isNullOrEmpty()
+            if (hadExisting) {
+                statusView?.visibility = View.VISIBLE
+                statusView?.text = "وضع بدون كيبورد — جاري مسح النص القديم..."
+                targetEditText.setText("")
+            }
 
-                postManaged(if (hadExisting) 240L else 180L) {
-                    enforceKeyboardLockIfNeeded()
-                    statusView?.text = "جاري كتابة الاسم حرفًا بحرف بدون فتح الكيبورد..."
-                    var nextIndex = 0
+            postManaged(if (hadExisting) 200L else 140L) {
+                enforceKeyboardLocked()
+                statusView?.visibility = View.VISIBLE
+                statusView?.text = "وضع بدون كيبورد — جاري كتابة الحروف داخل الحقل حرفًا بحرف..."
+                var nextIndex = 0
 
-                    fun typeNextCharacter() {
-                        if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
-                        enforceKeyboardLockIfNeeded()
-                        if (nextIndex < targetText.length) {
-                            val ch = targetText[nextIndex]
-                            val currentEditable = targetEditText.text
-                            if (currentEditable != null) {
-                                currentEditable.append(ch)
-                            } else {
-                                targetEditText.setText(targetText.substring(0, nextIndex + 1))
-                            }
-                            targetEditText.setSelection(targetEditText.text?.length ?: 0)
-                            enforceKeyboardLockIfNeeded()
-                            nextIndex++
-                            postManaged(humanPauseMillis(55L, 95L)) {
-                                typeNextCharacter()
-                            }
+                fun typeNextCharacter() {
+                    if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
+                    enforceKeyboardLocked()
+                    if (nextIndex < targetText.length) {
+                        val ch = targetText[nextIndex]
+                        val currentEditable = targetEditText.text
+                        if (currentEditable != null) {
+                            currentEditable.append(ch)
                         } else {
-                            postManaged(humanPauseMillis(240L, 360L)) {
-                                enforceKeyboardLockIfNeeded()
-                                val typedValue = targetEditText.text?.toString()?.trim().orEmpty()
-                                if (typedValue == targetText) {
-                                    statusView?.text = "تم التحقق من اكتمال النص في الحقل («\$typedValue») — جاري المتابعة..."
-                                    postManaged(humanPauseMillis(240L, 380L)) {
-                                        if (confirmButton != null && confirmButton.isEnabled) {
-                                            clickViewWithWindowCursor(targetWindow, confirmButton, confirmClickLabel)
-                                        }
+                            targetEditText.setText(targetText.substring(0, nextIndex + 1))
+                        }
+                        targetEditText.setSelection(targetEditText.text?.length ?: 0)
+                        enforceKeyboardLocked()
+                        nextIndex++
+                        postManaged(humanPauseMillis(55L, 95L)) {
+                            typeNextCharacter()
+                        }
+                    } else {
+                        postManaged(humanPauseMillis(220L, 340L)) {
+                            enforceKeyboardLocked()
+                            val typedValue = targetEditText.text?.toString()?.trim().orEmpty()
+                            if (typedValue == targetText) {
+                                statusView?.text = "تمت كتابة الحروف بدون كيبورد («\$typedValue») — جاري المتابعة..."
+                                postManaged(humanPauseMillis(220L, 360L)) {
+                                    if (confirmButton != null && confirmButton.isEnabled) {
+                                        clickViewWithWindowCursor(targetWindow, confirmButton, confirmClickLabel)
                                     }
-                                } else {
-                                    statusView?.text = "لم يظهر النص كاملاً في الحقل — توقف التأكيد التلقائي."
                                 }
+                            } else {
+                                statusView?.text = "لم يظهر النص كاملاً في الحقل — توقف التأكيد التلقائي."
                             }
                         }
                     }
-
-                    typeNextCharacter()
                 }
+
+                typeNextCharacter()
             }
         }
 
@@ -4105,21 +4093,19 @@ class GalleryActivity : AppCompatActivity() {
                         }
                     )
                 } else {
-                    cancelFolderAutoTyping = startSmartCursorCharTyping(
+                    cancelFolderAutoTyping = startDirectNoKeyboardCharTyping(
                         targetWindow = dialog.window,
                         targetEditText = etNewFolder,
                         confirmButton = btnExecute,
                         rawText = targetFolderTitle,
                         maxLength = 48,
-                        fieldClickLabel = "نقر · حقل اسم المجلد",
                         confirmClickLabel = "نقر · حفظ في مجلد جديد",
                         statusView = null,
-                        keepKeyboardLocked = true,
                         isStillActive = {
                             !isFinishing && !isDestroyed && dialog.isShowing && !destinationSubmitted &&
                                 activeTargetId == "NewFolder" && isGalleryAiAutoFlowActive()
                         },
-                        beforeFieldClick = {
+                        beforeTyping = {
                             scroll.smoothScrollTo(0, newFolderBox.bottom)
                         }
                     )

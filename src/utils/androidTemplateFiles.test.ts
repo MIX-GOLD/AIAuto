@@ -1235,20 +1235,24 @@ test('AI Auto uses keyboard-default char-by-char typing (no smart-cursor EditTex
   const gallery = galleryEntry.content;
   const browser = browserEntry.content;
 
-  // 1 & 2) Keyboard typing defaults ON; filename customizer & New Folder use startKeyboardFieldTyping (never smart-cursor clicking the EditText by default)
+  // 1 & 2) Keyboard typing defaults ON; filename customizer & New Folder support both real keyboard (default) and direct no-keyboard char-by-char typing (when locked), never smart-cursor clicking EditText
   assert.match(appStorage, /\.getBoolean\(KEY_KEYBOARD_TYPING_ENABLED,\s*true\)/);
   assert.match(gallery, /private fun startKeyboardFieldTyping\(/);
+  assert.match(gallery, /private fun startDirectNoKeyboardCharTyping\(/);
   assert.doesNotMatch(
-    gallery.slice(gallery.indexOf('private fun startKeyboardFieldTyping('), gallery.indexOf('private fun startSmartCursorCharTyping(')),
+    gallery.slice(gallery.indexOf('private fun startKeyboardFieldTyping('), gallery.indexOf('private fun tryStartPendingKeyboardTyping(')),
     /clickViewWithWindowCursor\([^)]*targetEditText/,
   );
   assert.match(gallery, /targetEditText\.showSoftInputOnFocus = true/);
+  assert.match(gallery, /targetEditText\.showSoftInputOnFocus = false/);
   assert.match(gallery, /SOFT_INPUT_STATE_ALWAYS_VISIBLE/);
+  assert.match(gallery, /SOFT_INPUT_STATE_ALWAYS_HIDDEN/);
   assert.match(gallery, /KeyboardTapAccessibilityService\.startTyping\(keyboardTapText\)/);
   assert.match(gallery, /KeyCharacterMap\.load\(KeyCharacterMap\.VIRTUAL_KEYBOARD\)/);
-  assert.match(gallery, /if \(keyboardTypingEnabled\) \{[\s\S]*?startKeyboardFieldTyping\([\s\S]*?targetEditText = etPrefix/);
-  assert.match(gallery, /if \(keyboardTypingEnabled\) \{[\s\S]*?startKeyboardFieldTyping\([\s\S]*?targetEditText = etNewFolder/);
+  assert.match(gallery, /if \(keyboardTypingEnabled\) \{[\s\S]*?startKeyboardFieldTyping\([\s\S]*?targetEditText = etPrefix[\s\S]*?\} else \{[\s\S]*?startDirectNoKeyboardCharTyping\([\s\S]*?targetEditText = etPrefix/);
+  assert.match(gallery, /if \(keyboardTypingEnabled\) \{[\s\S]*?startKeyboardFieldTyping\([\s\S]*?targetEditText = etNewFolder[\s\S]*?\} else \{[\s\S]*?startDirectNoKeyboardCharTyping\([\s\S]*?targetEditText = etNewFolder/);
   assert.match(gallery, /normalizedTyped\.equals\(normalizedExpected, ignoreCase = caseInsensitive\)/);
+  assert.match(gallery, /if \(typedValue == targetText\)/);
   assert.match(gallery, /clickViewWithWindowCursor\(targetWindow,\s*confirmButton,\s*confirmClickLabel\)/);
   assert.doesNotMatch(gallery, /تم إدخال الاسم مباشرة تلقائياً/);
 
