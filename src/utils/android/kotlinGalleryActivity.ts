@@ -37,6 +37,8 @@ import android.text.TextWatcher
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -2920,11 +2922,18 @@ class GalleryActivity : AppCompatActivity() {
         }
 
         var editorSaved = false
+        var cancelAutoTypeSession: (() -> Unit)? = null
+        val cancelPendingAutoConfirm = {
+            autoConfirmTask?.let { t -> autoDownloadHandler.removeCallbacks(t) }
+            autoConfirmTask = null
+            cancelAutoTypeSession?.invoke()
+            cancelAutoTypeSession = null
+        }
+
         val editor = AlertDialog.Builder(this)
             .setView(layout)
             .setPositiveButton("حفظ") { _, _ ->
-                autoConfirmTask?.let { t -> autoDownloadHandler.removeCallbacks(t) }
-                autoConfirmTask = null
+                cancelPendingAutoConfirm()
                 editorSaved = true
                 customPrefix = etPrefix.text.toString().trim().let { if (it == "prefix") "" else it }
                 customStartNum = etStart.text.toString().toIntOrNull()?.coerceAtLeast(1) ?: 1
@@ -2937,28 +2946,36 @@ class GalleryActivity : AppCompatActivity() {
             .create()
 
         btnKeyboardLockToggle.setOnClickListener {
-            autoConfirmTask?.let { t -> autoDownloadHandler.removeCallbacks(t) }
-            autoConfirmTask = null
+            cancelPendingAutoConfirm()
             val nextEnabled = !AppSettingsStore.isKeyboardTypingEnabled(this@GalleryActivity)
             AppSettingsStore.setKeyboardTypingEnabled(this@GalleryActivity, nextEnabled)
             refreshKeyboardLockUi()
             btnAccessibilityTap?.visibility = if (nextEnabled && !autoTypedPrefix.isNullOrBlank()) View.VISIBLE else View.GONE
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             if (nextEnabled) {
-                editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+                editor.window?.setSoftInputMode(
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                )
                 etPrefix.requestFocus()
                 etPrefix.postDelayed({
                     imm?.showSoftInput(etPrefix, InputMethodManager.SHOW_IMPLICIT)
                 }, 180L)
-                if (!autoTypedPrefix.isNullOrBlank() && KeyboardTapAccessibilityService.isEnabled(this@GalleryActivity)) {
-                    etPrefix.text.clear()
-                    pendingAutoKeyboardText = autoTypedPrefix
-                    autoKeyboardTypingStarted = false
-                    accessibilityPromptShown = false
-                    keyboardServiceStartRetries = 0
-                    tvInlineAutoStatus.visibility = View.VISIBLE
-                    tvInlineAutoStatus.text = "تم تفعيل الكتابة بالكيبورد — جاري الكتابة على لوحة المفاتيح..."
-                    autoDownloadHandler.postDelayed({ tryStartPendingKeyboardTyping() }, 500L)
+                if (!autoTypedPrefix.isNullOrBlank() && autoSelectAndOpenOptionsStarted) {
+                    val preparedPrefix = autoTypedPrefix.replace(Regex("\\\\s+"), " ").trim().take(36)
+                    val saveBtn = editor.getButton(AlertDialog.BUTTON_POSITIVE)
+                    cancelAutoTypeSession = startKeyboardFieldTyping(
+                        targetWindow = editor.window,
+                        targetEditText = etPrefix,
+                        confirmButton = saveBtn,
+                        rawText = preparedPrefix,
+                        maxLength = 36,
+                        confirmClickLabel = "نقر · حفظ الاسم",
+                        statusView = tvInlineAutoStatus,
+                        isStillActive = {
+                            !isFinishing && !isDestroyed && editor.isShowing && !editorSaved && isGalleryAiAutoFlowActive()
+                        }
+                    )
                 } else {
                     tvInlineAutoStatus.visibility = View.VISIBLE
                     tvInlineAutoStatus.text = "تم تفعيل الكتابة بالكيبورد."
@@ -2977,11 +2994,9 @@ class GalleryActivity : AppCompatActivity() {
 
         val cancelAutoConfirmOnUserEdit = View.OnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN) {
-                autoConfirmTask?.let { t ->
-                    autoDownloadHandler.removeCallbacks(t)
-                    autoConfirmTask = null
-                    tvInlineAutoStatus.text = "وضع التعديل اليدوي — اضغط «حفظ» عند الانتهاء."
-                }
+                cancelPendingAutoConfirm()
+                tvInlineAutoStatus.visibility = View.VISIBLE
+                tvInlineAutoStatus.text = "وضع التعديل اليدوي — اضغط «حفظ» عند الانتهاء."
             }
             false
         }
@@ -2995,53 +3010,47 @@ class GalleryActivity : AppCompatActivity() {
             applyDarkDialogButtonContrast(editor)
 
             if (autoSelectAndOpenOptionsStarted && !autoTypedPrefix.isNullOrBlank()) {
-                if (keyboardTypingEnabled && accEnabledForAuto) {
-                    editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-                    etPrefix.requestFocus()
-                    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                    etPrefix.postDelayed({
-                        imm?.showSoftInput(etPrefix, InputMethodManager.SHOW_IMPLICIT)
-                    }, 260L)
-                    etPrefix.text.clear()
-                    pendingAutoKeyboardText = autoTypedPrefix
-                    autoKeyboardTypingStarted = false
-                    accessibilityPromptShown = false
-                    keyboardServiceStartRetries = 0
-                    autoDownloadHandler.postDelayed({
-                        tryStartPendingKeyboardTyping()
-                    }, 900L)
-                } else {
-                    if (!keyboardTypingEnabled) {
-                        editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
-                        etPrefix.clearFocus()
-                    } else {
-                        editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
-                        etPrefix.requestFocus()
-                        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                        etPrefix.postDelayed({
-                            imm?.showSoftInput(etPrefix, InputMethodManager.SHOW_IMPLICIT)
-                        }, 240L)
-                    }
-                    val preparedPrefix = autoTypedPrefix.replace(Regex("\\\\s+"), " ").trim().take(36)
-                    etPrefix.setText(preparedPrefix)
-                    etPrefix.setSelection(etPrefix.text.length)
+                val preparedPrefix = autoTypedPrefix.replace(Regex("\\\\s+"), " ").trim().take(36)
+                val saveBtn = editor.getButton(AlertDialog.BUTTON_POSITIVE)
+                if (keyboardTypingEnabled) {
                     tvInlineAutoStatus.visibility = View.VISIBLE
-                    if (autoSelectAndOpenOptionsStarted) {
-                        tvInlineAutoStatus.text = if (keyboardTypingEnabled) {
-                            "الكتابة بالكيبورد مفعّلة — تم إدخال الاسم وجاري الاعتماد..."
-                        } else {
-                            "وضع بدون كيبورد: تم إدخال الاسم مباشرة تلقائياً — جاري المتابعة..."
+                    tvInlineAutoStatus.text = "جاري فتح الكيبورد وكتابة اسم الملف حرفًا بحرف..."
+                    cancelAutoTypeSession = startKeyboardFieldTyping(
+                        targetWindow = editor.window,
+                        targetEditText = etPrefix,
+                        confirmButton = saveBtn,
+                        rawText = preparedPrefix,
+                        maxLength = 36,
+                        confirmClickLabel = "نقر · حفظ الاسم",
+                        statusView = tvInlineAutoStatus,
+                        isStillActive = {
+                            !isFinishing && !isDestroyed && editor.isShowing && !editorSaved && isGalleryAiAutoFlowActive()
                         }
-                        val task = Runnable {
-                            if (!isFinishing && !isDestroyed && editor.isShowing && !editorSaved) {
-                                clickViewWithWindowCursor(editor.window, editor.getButton(AlertDialog.BUTTON_POSITIVE), "نقر · حفظ الاسم")
-                            }
-                        }
-                        autoConfirmTask = task
-                        autoDownloadHandler.postDelayed(task, humanPauseMillis(1200L, 1550L))
-                    } else {
-                        tvInlineAutoStatus.text = "تم إدخال الاسم المقترح تلقائياً. يمكنك تعديله أو الحفظ مباشرة."
+                    )
+                } else {
+                    editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                        etPrefix.showSoftInputOnFocus = false
                     }
+                    etPrefix.clearFocus()
+                    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                    imm?.hideSoftInputFromWindow(etPrefix.windowToken, 0)
+                    tvInlineAutoStatus.visibility = View.VISIBLE
+                    tvInlineAutoStatus.text = "الكتابة بالكيبورد مقفولة — جاري الكتابة بالماوس الذكي..."
+                    cancelAutoTypeSession = startSmartCursorCharTyping(
+                        targetWindow = editor.window,
+                        targetEditText = etPrefix,
+                        confirmButton = saveBtn,
+                        rawText = preparedPrefix,
+                        maxLength = 36,
+                        fieldClickLabel = "نقر · حقل اسم الملف",
+                        confirmClickLabel = "نقر · حفظ الاسم",
+                        statusView = tvInlineAutoStatus,
+                        keepKeyboardLocked = true,
+                        isStillActive = {
+                            !isFinishing && !isDestroyed && editor.isShowing && !editorSaved && isGalleryAiAutoFlowActive()
+                        }
+                    )
                 }
             } else if (keyboardTypingEnabled) {
                 editor.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
@@ -3057,8 +3066,7 @@ class GalleryActivity : AppCompatActivity() {
             }
         }
         editor.setOnDismissListener {
-            autoConfirmTask?.let { t -> autoDownloadHandler.removeCallbacks(t) }
-            autoConfirmTask = null
+            cancelPendingAutoConfirm()
             if (activeAutoNameEditor === editor) activeAutoNameEditor = null
             if (!editorSaved && autoSelectAndOpenOptionsStarted && isGalleryAiAutoFlowActive()) {
                 stopGalleryAiAutoFlow()
@@ -3070,6 +3078,309 @@ class GalleryActivity : AppCompatActivity() {
             imm?.hideSoftInputFromWindow(etPrefix.windowToken, 0)
         }
         editor.show()
+    }
+
+    private fun startKeyboardFieldTyping(
+        targetWindow: Window?,
+        targetEditText: EditText,
+        confirmButton: View?,
+        rawText: String,
+        maxLength: Int,
+        confirmClickLabel: String,
+        statusView: TextView? = null,
+        isStillActive: () -> Boolean,
+        beforeFocus: (() -> Unit)? = null
+    ): () -> Unit {
+        val targetText = rawText.replace(Regex("\\\\s+"), " ").trim().take(maxLength)
+        val keyboardTapText = targetText
+            .replace('_', ' ')
+            .replace('-', ' ')
+            .lowercase(Locale.ROOT)
+            .filter { it in 'a'..'z' || it in '0'..'9' || it == ' ' }
+            .replace(Regex("\\\\s+"), " ")
+            .trim()
+        var cancelled = false
+        val scheduledRunnables = mutableListOf<Runnable>()
+
+        fun cancelSession() {
+            cancelled = true
+            scheduledRunnables.forEach { autoDownloadHandler.removeCallbacks(it) }
+            scheduledRunnables.clear()
+            KeyboardTapAccessibilityService.cancelTyping()
+        }
+
+        fun postManaged(delayMs: Long, block: () -> Unit) {
+            if (cancelled) return
+            val r = Runnable {
+                if (cancelled || isFinishing || isDestroyed || !isStillActive()) return@Runnable
+                block()
+            }
+            scheduledRunnables.add(r)
+            autoDownloadHandler.postDelayed(r, delayMs)
+        }
+
+        if (targetText.isBlank()) {
+            return { cancelSession() }
+        }
+
+        beforeFocus?.invoke()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+            targetEditText.showSoftInputOnFocus = true
+        }
+        targetWindow?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+        )
+        if (!targetEditText.text.isNullOrEmpty()) {
+            targetEditText.setText("")
+        }
+        targetEditText.requestFocus()
+        targetEditText.setSelection(0)
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.showSoftInput(targetEditText, InputMethodManager.SHOW_IMPLICIT)
+        statusView?.visibility = View.VISIBLE
+        statusView?.text = "جاري فتح الكيبورد وكتابة الاسم حرفًا بحرف..."
+
+        fun verifyAndConfirm(expectedText: String, caseInsensitive: Boolean) {
+            if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
+            val typedValue = targetEditText.text?.toString()?.trim().orEmpty()
+            val normalizedTyped = typedValue.replace(Regex("\\\\s+"), " ")
+            val normalizedExpected = expectedText.replace(Regex("\\\\s+"), " ")
+            val matches = normalizedTyped.isNotBlank() &&
+                normalizedTyped.equals(normalizedExpected, ignoreCase = caseInsensitive)
+            if (!matches) {
+                statusView?.text = "لم يكتمل النص المطلوب بالكيبورد في الحقل — توقف الحفظ التلقائي."
+                return
+            }
+            statusView?.text = "تم التحقق من كتابة الاسم بالكيبورد («\$typedValue») — جاري المتابعة..."
+            val hideImm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            hideImm?.hideSoftInputFromWindow(targetEditText.windowToken, 0)
+            targetEditText.clearFocus()
+            postManaged(320L) {
+                if (confirmButton != null && confirmButton.isEnabled) {
+                    clickViewWithWindowCursor(targetWindow, confirmButton, confirmClickLabel)
+                }
+            }
+        }
+
+        fun typeWithOpenKeyboardEvents() {
+            if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
+            targetEditText.requestFocus()
+            val reopenImm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            reopenImm?.showSoftInput(targetEditText, InputMethodManager.SHOW_IMPLICIT)
+            if (!targetEditText.text.isNullOrEmpty()) {
+                targetEditText.setText("")
+                targetEditText.setSelection(0)
+            }
+            statusView?.text = "جاري الكتابة بالكيبورد المفتوح حرفًا بحرف..."
+            val kcm = try {
+                KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+            } catch (_: Exception) {
+                null
+            }
+            var nextIndex = 0
+
+            fun stepChar() {
+                if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
+                if (nextIndex < targetText.length) {
+                    val ch = targetText[nextIndex]
+                    val keyEvents = try {
+                        kcm?.getEvents(charArrayOf(ch))
+                    } catch (_: Exception) {
+                        null
+                    }
+                    var dispatched = false
+                    if (keyEvents != null && keyEvents.isNotEmpty()) {
+                        var allOk = true
+                        for (ev in keyEvents) {
+                            if (!targetEditText.dispatchKeyEvent(ev)) {
+                                allOk = false
+                            }
+                        }
+                        dispatched = allOk
+                    }
+                    if (!dispatched || (targetEditText.text?.length ?: 0) <= nextIndex) {
+                        val currentEditable = targetEditText.text
+                        if (currentEditable != null) {
+                            if (currentEditable.length <= nextIndex) {
+                                currentEditable.append(ch)
+                            }
+                        } else {
+                            targetEditText.setText(targetText.substring(0, nextIndex + 1))
+                        }
+                    }
+                    targetEditText.setSelection(targetEditText.text?.length ?: 0)
+                    nextIndex++
+                    postManaged(humanPauseMillis(65L, 105L)) {
+                        stepChar()
+                    }
+                } else {
+                    postManaged(humanPauseMillis(240L, 360L)) {
+                        verifyAndConfirm(targetText, caseInsensitive = false)
+                    }
+                }
+            }
+
+            stepChar()
+        }
+
+        fun tryAccessibilityKeyboardTap(attempt: Int) {
+            if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
+            if (!KeyboardTapAccessibilityService.isEnabled(this) || keyboardTapText.isBlank()) {
+                typeWithOpenKeyboardEvents()
+                return
+            }
+            targetEditText.requestFocus()
+            val retryImm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            retryImm?.showSoftInput(targetEditText, InputMethodManager.SHOW_IMPLICIT)
+            if (!targetEditText.text.isNullOrEmpty()) {
+                targetEditText.setText("")
+                targetEditText.setSelection(0)
+            }
+            statusView?.text = "جاري النقر على مفاتيح الكيبورد لكتابة الاسم..."
+            val started = KeyboardTapAccessibilityService.startTyping(keyboardTapText) { success, _ ->
+                runOnUiThread {
+                    if (cancelled || isFinishing || isDestroyed || !isStillActive()) return@runOnUiThread
+                    val currentTyped = targetEditText.text?.toString()?.trim().orEmpty()
+                    if (success && currentTyped.replace(Regex("\\\\s+"), " ").equals(keyboardTapText, ignoreCase = true)) {
+                        postManaged(260L) {
+                            verifyAndConfirm(keyboardTapText, caseInsensitive = true)
+                        }
+                    } else {
+                        typeWithOpenKeyboardEvents()
+                    }
+                }
+            }
+            if (!started) {
+                if (attempt < 4) {
+                    postManaged(600L) {
+                        tryAccessibilityKeyboardTap(attempt + 1)
+                    }
+                } else {
+                    typeWithOpenKeyboardEvents()
+                }
+            }
+        }
+
+        postManaged(720L) {
+            tryAccessibilityKeyboardTap(0)
+        }
+
+        return { cancelSession() }
+    }
+
+    private fun startSmartCursorCharTyping(
+        targetWindow: Window?,
+        targetEditText: EditText,
+        confirmButton: View?,
+        rawText: String,
+        maxLength: Int,
+        fieldClickLabel: String,
+        confirmClickLabel: String,
+        statusView: TextView? = null,
+        keepKeyboardLocked: Boolean = true,
+        isStillActive: () -> Boolean,
+        beforeFieldClick: (() -> Unit)? = null
+    ): () -> Unit {
+        val targetText = rawText.replace(Regex("\\\\s+"), " ").trim().take(maxLength)
+        var cancelled = false
+        val scheduledRunnables = mutableListOf<Runnable>()
+
+        fun cancelSession() {
+            cancelled = true
+            scheduledRunnables.forEach { autoDownloadHandler.removeCallbacks(it) }
+            scheduledRunnables.clear()
+        }
+
+        fun postManaged(delayMs: Long, block: () -> Unit) {
+            if (cancelled) return
+            val r = Runnable {
+                if (cancelled || isFinishing || isDestroyed || !isStillActive()) return@Runnable
+                block()
+            }
+            scheduledRunnables.add(r)
+            autoDownloadHandler.postDelayed(r, delayMs)
+        }
+
+        fun enforceKeyboardLockIfNeeded() {
+            if (!keepKeyboardLocked) return
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                targetEditText.showSoftInputOnFocus = false
+            }
+            targetWindow?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(targetEditText.windowToken, 0)
+        }
+
+        enforceKeyboardLockIfNeeded()
+        if (targetText.isBlank()) {
+            return { cancelSession() }
+        }
+
+        postManaged(humanPauseMillis(280L, 420L)) {
+            beforeFieldClick?.invoke()
+            enforceKeyboardLockIfNeeded()
+            statusView?.visibility = View.VISIBLE
+            statusView?.text = "جاري النقر على الحقل بالماوس الذكي (الكيبورد مقفول)..."
+            clickViewWithWindowCursor(targetWindow, targetEditText, fieldClickLabel) {
+                if (cancelled || isFinishing || isDestroyed || !isStillActive()) return@clickViewWithWindowCursor
+                enforceKeyboardLockIfNeeded()
+                targetEditText.requestFocus()
+                enforceKeyboardLockIfNeeded()
+
+                val hadExisting = !targetEditText.text.isNullOrEmpty()
+                if (hadExisting) {
+                    statusView?.text = "تم النقر على الحقل — جاري مسح النص الموجود..."
+                    targetEditText.setText("")
+                    targetEditText.setSelection(0)
+                }
+
+                postManaged(if (hadExisting) 240L else 180L) {
+                    enforceKeyboardLockIfNeeded()
+                    statusView?.text = "جاري كتابة الاسم حرفًا بحرف بدون فتح الكيبورد..."
+                    var nextIndex = 0
+
+                    fun typeNextCharacter() {
+                        if (cancelled || isFinishing || isDestroyed || !isStillActive()) return
+                        enforceKeyboardLockIfNeeded()
+                        if (nextIndex < targetText.length) {
+                            val ch = targetText[nextIndex]
+                            val currentEditable = targetEditText.text
+                            if (currentEditable != null) {
+                                currentEditable.append(ch)
+                            } else {
+                                targetEditText.setText(targetText.substring(0, nextIndex + 1))
+                            }
+                            targetEditText.setSelection(targetEditText.text?.length ?: 0)
+                            enforceKeyboardLockIfNeeded()
+                            nextIndex++
+                            postManaged(humanPauseMillis(55L, 95L)) {
+                                typeNextCharacter()
+                            }
+                        } else {
+                            postManaged(humanPauseMillis(240L, 360L)) {
+                                enforceKeyboardLockIfNeeded()
+                                val typedValue = targetEditText.text?.toString()?.trim().orEmpty()
+                                if (typedValue == targetText) {
+                                    statusView?.text = "تم التحقق من اكتمال النص في الحقل («\$typedValue») — جاري المتابعة..."
+                                    postManaged(humanPauseMillis(240L, 380L)) {
+                                        if (confirmButton != null && confirmButton.isEnabled) {
+                                            clickViewWithWindowCursor(targetWindow, confirmButton, confirmClickLabel)
+                                        }
+                                    }
+                                } else {
+                                    statusView?.text = "لم يظهر النص كاملاً في الحقل — توقف التأكيد التلقائي."
+                                }
+                            }
+                        }
+                    }
+
+                    typeNextCharacter()
+                }
+            }
+        }
+
+        return { cancelSession() }
     }
 
     private fun tryStartPendingKeyboardTyping() {
@@ -3657,7 +3968,24 @@ class GalleryActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
+        var cancelFolderAutoTyping: (() -> Unit)? = null
+        var destinationSubmitted = false
+
+        val cancelFolderAutomation = {
+            cancelFolderAutoTyping?.invoke()
+            cancelFolderAutoTyping = null
+        }
+
+        etNewFolder.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                cancelFolderAutomation()
+            }
+            false
+        }
+
         btnExecute.setOnClickListener {
+            cancelFolderAutomation()
+            destinationSubmitted = true
             val chosen = activeTargetId
             val enteredFolder = etNewFolder.text.toString().trim()
             dialog.dismiss()
@@ -3714,11 +4042,20 @@ class GalleryActivity : AppCompatActivity() {
 
         dialog.setContentView(root)
         dialog.setOnCancelListener {
+            cancelFolderAutomation()
             if (autoChooseNewFolder && isGalleryAiAutoFlowActive()) {
                 stopGalleryAiAutoFlow()
             }
         }
+        dialog.setOnDismissListener {
+            cancelFolderAutomation()
+            if (!destinationSubmitted && autoChooseNewFolder && isGalleryAiAutoFlowActive()) {
+                stopGalleryAiAutoFlow()
+            }
+        }
         dialog.setOnShowListener {
+            val keyboardTypingEnabled = AppSettingsStore.isKeyboardTypingEnabled(this@GalleryActivity)
+            val keyboardLocked = !keyboardTypingEnabled
             dialog.window?.apply {
                 setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
                 setLayout(
@@ -3728,16 +4065,65 @@ class GalleryActivity : AppCompatActivity() {
                 setGravity(Gravity.BOTTOM)
                 addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 setDimAmount(0.65f)
-                if (!AppSettingsStore.isKeyboardTypingEnabled(this@GalleryActivity)) {
+                if (keyboardLocked) {
                     setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+                } else {
+                    setSoftInputMode(
+                        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                    )
                 }
             }
-            if (autoChooseNewFolder) {
-                btnExecute.postDelayed({
-                    if (dialog.isShowing && isGalleryAiAutoFlowActive()) {
-                        clickViewWithWindowCursor(dialog.window, btnExecute, "نقر · حفظ في مجلد جديد")
+            if (autoChooseNewFolder && isGalleryAiAutoFlowActive()) {
+                val targetFolderTitle = customPrefix.ifBlank {
+                    aiSuggestedPixivTitle.ifBlank {
+                        aiSuggestedFilenamePrefix.ifBlank { pageTitle }
                     }
-                }, humanPauseMillis(950L, 1250L))
+                }
+                    .replace(Regex("[\\\\\\\\/:*?\\"<>|]"), "_")
+                    .replace(Regex("\\\\s+"), " ")
+                    .trim()
+                    .trim('.')
+                    .take(48)
+                    .ifBlank { buildWebImageBatchFolderName(targets) }
+
+                if (keyboardTypingEnabled) {
+                    cancelFolderAutoTyping = startKeyboardFieldTyping(
+                        targetWindow = dialog.window,
+                        targetEditText = etNewFolder,
+                        confirmButton = btnExecute,
+                        rawText = targetFolderTitle,
+                        maxLength = 48,
+                        confirmClickLabel = "نقر · حفظ في مجلد جديد",
+                        statusView = null,
+                        isStillActive = {
+                            !isFinishing && !isDestroyed && dialog.isShowing && !destinationSubmitted &&
+                                activeTargetId == "NewFolder" && isGalleryAiAutoFlowActive()
+                        },
+                        beforeFocus = {
+                            scroll.smoothScrollTo(0, newFolderBox.bottom)
+                        }
+                    )
+                } else {
+                    cancelFolderAutoTyping = startSmartCursorCharTyping(
+                        targetWindow = dialog.window,
+                        targetEditText = etNewFolder,
+                        confirmButton = btnExecute,
+                        rawText = targetFolderTitle,
+                        maxLength = 48,
+                        fieldClickLabel = "نقر · حقل اسم المجلد",
+                        confirmClickLabel = "نقر · حفظ في مجلد جديد",
+                        statusView = null,
+                        keepKeyboardLocked = true,
+                        isStillActive = {
+                            !isFinishing && !isDestroyed && dialog.isShowing && !destinationSubmitted &&
+                                activeTargetId == "NewFolder" && isGalleryAiAutoFlowActive()
+                        },
+                        beforeFieldClick = {
+                            scroll.smoothScrollTo(0, newFolderBox.bottom)
+                        }
+                    )
+                }
             }
         }
         dialog.show()

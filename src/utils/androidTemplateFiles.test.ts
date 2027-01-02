@@ -904,9 +904,9 @@ test('v3.30 NewFolder default (no forced WebImage), no tags sidecar download, an
   assert.doesNotMatch(gallery.code, /ملف الوسوم: تعذر حفظه/);
   assert.doesNotMatch(browser.code, /ImageNetworkHelper\.saveTextFileToDownloads\(this,\s*"tags\.txt"/);
 
-  // 3) Keyboard typing lock/enable toggle (default locked = direct input without soft keyboard)
+  // 3) Keyboard typing lock/enable toggle (default enabled = open keyboard typing)
   assert.match(appStorage.code, /private const val KEY_KEYBOARD_TYPING_ENABLED = "keyboard_typing_enabled"/);
-  assert.match(appStorage.code, /fun isKeyboardTypingEnabled\(context: Context\): Boolean =\s*context\.getSharedPreferences\(PREFS, Context\.MODE_PRIVATE\)\s*\.getBoolean\(KEY_KEYBOARD_TYPING_ENABLED, false\)/);
+  assert.match(appStorage.code, /fun isKeyboardTypingEnabled\(context: Context\): Boolean =\s*context\.getSharedPreferences\(PREFS, Context\.MODE_PRIVATE\)\s*\.getBoolean\(KEY_KEYBOARD_TYPING_ENABLED, true\)/);
   assert.match(appStorage.code, /fun setKeyboardTypingEnabled\(context: Context, enabled: Boolean\)/);
   assert.match(settingsXml.code, /id="@\+id\/swKeyboardTyping"/);
   assert.match(popupGalMenuXml.code, /id="@\+id\/rowMenuKeyboardTyping"/);
@@ -1224,4 +1224,47 @@ test('Exported project prevents Kotlin val-shadowing inside .apply{} blocks and 
   assert.deepEqual(shadowViolations, []);
 });
 
+test('AI Auto uses keyboard-default char-by-char typing (no smart-cursor EditText click) for filename and new folder, and completes Freeimage upload + album image verification after menu opens', () => {
+  const entries = getAndroidProjectZipEntries();
+  const appStorageEntry = entries.find((e) => e.path.endsWith('/AppStorage.kt'));
+  const galleryEntry = entries.find((e) => e.path.endsWith('/GalleryActivity.kt'));
+  const browserEntry = entries.find((e) => e.path.endsWith('/BrowserActivity.kt'));
+  assert.ok(appStorageEntry && galleryEntry && browserEntry);
 
+  const appStorage = appStorageEntry.content;
+  const gallery = galleryEntry.content;
+  const browser = browserEntry.content;
+
+  // 1 & 2) Keyboard typing defaults ON; filename customizer & New Folder use startKeyboardFieldTyping (never smart-cursor clicking the EditText by default)
+  assert.match(appStorage, /\.getBoolean\(KEY_KEYBOARD_TYPING_ENABLED,\s*true\)/);
+  assert.match(gallery, /private fun startKeyboardFieldTyping\(/);
+  assert.doesNotMatch(
+    gallery.slice(gallery.indexOf('private fun startKeyboardFieldTyping('), gallery.indexOf('private fun startSmartCursorCharTyping(')),
+    /clickViewWithWindowCursor\([^)]*targetEditText/,
+  );
+  assert.match(gallery, /targetEditText\.showSoftInputOnFocus = true/);
+  assert.match(gallery, /SOFT_INPUT_STATE_ALWAYS_VISIBLE/);
+  assert.match(gallery, /KeyboardTapAccessibilityService\.startTyping\(keyboardTapText\)/);
+  assert.match(gallery, /KeyCharacterMap\.load\(KeyCharacterMap\.VIRTUAL_KEYBOARD\)/);
+  assert.match(gallery, /if \(keyboardTypingEnabled\) \{[\s\S]*?startKeyboardFieldTyping\([\s\S]*?targetEditText = etPrefix/);
+  assert.match(gallery, /if \(keyboardTypingEnabled\) \{[\s\S]*?startKeyboardFieldTyping\([\s\S]*?targetEditText = etNewFolder/);
+  assert.match(gallery, /normalizedTyped\.equals\(normalizedExpected, ignoreCase = caseInsensitive\)/);
+  assert.match(gallery, /clickViewWithWindowCursor\(targetWindow,\s*confirmButton,\s*confirmClickLabel\)/);
+  assert.doesNotMatch(gallery, /تم إدخال الاسم مباشرة تلقائياً/);
+
+  // 3) Freeimage continues from hamburger menu -> رفع -> استعرض من جهازك -> verified inside album
+  assert.doesNotMatch(browser, /تم إنشاء الألبوم الخاص وفتح القائمة ☰ على Freeimage بنجاح/);
+  assert.doesNotMatch(browser, /"menu_opened"\s*->\s*\{[\s\S]*?pendingFreeimageAutoUpload\s*=\s*false/);
+  assert.match(browser, /fun onFreeimagePrepareUploadMonitor\(\)/);
+  assert.match(browser, /function findUploadMenuItem\(\)/);
+  assert.match(browser, /function findBrowseDeviceTrigger\(\)/);
+  assert.match(browser, /function runStep8ClickUploadInMenu\(/);
+  assert.match(browser, /function runStep9BrowseDevice\(/);
+  assert.match(browser, /sendStage\('step_8_upload_menu'/);
+  assert.match(browser, /sendStage\('step_9_browse_device'/);
+  assert.match(browser, /function collectAlbumListingLinks\(\)/);
+  assert.match(browser, /function isUploadModalStillOpen\(\)/);
+  assert.match(browser, /albumImagesVerified:\s*true/);
+  assert.match(browser, /val albumImagesVerified = payload\.optBoolean\("albumImagesVerified", false\)/);
+  assert.match(browser, /expected > 0 && albumVerified && albumImagesVerified && albumLinks\.size >= expected/);
+});

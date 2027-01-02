@@ -536,7 +536,7 @@ object AppSettingsStore {
 
     fun isKeyboardTypingEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_KEYBOARD_TYPING_ENABLED, false)
+            .getBoolean(KEY_KEYBOARD_TYPING_ENABLED, true)
 
     fun setKeyboardTypingEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
