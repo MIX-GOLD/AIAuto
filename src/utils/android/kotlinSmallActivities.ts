@@ -728,6 +728,21 @@ class SettingsActivity : AppCompatActivity() {
             ).show()
         }
 
+        val swRepeatDownload = findViewById<SwitchCompat>(R.id.swRepeatDownload)
+        swRepeatDownload.isChecked = AppSettingsStore.isRepeatDownloadEnabled(this)
+        swRepeatDownload.setOnCheckedChangeListener { _, checked ->
+            AppSettingsStore.setRepeatDownloadEnabled(this, checked)
+            Toast.makeText(
+                this,
+                if (checked) {
+                    "تم تفعيل التحميل المتكرر — ستبدأ الدورة التالية تلقائيًا ويُسمح برفع نفس الصورة أكثر من مرة"
+                } else {
+                    "تم إيقاف التحميل المتكرر — دورة واحدة فقط وتخطي الصور المرفوعة مسبقًا"
+                },
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
         val swDeepScan = findViewById<SwitchCompat>(R.id.swDeepScan)
         val swFullRes = findViewById<SwitchCompat>(R.id.swFullRes)
         val swMinSize200 = findViewById<SwitchCompat>(R.id.swMinSize200)
@@ -875,6 +890,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         findViewById<SwitchCompat>(R.id.swKeyboardTyping)?.isChecked =
             AppSettingsStore.isKeyboardTypingEnabled(this)
+        findViewById<SwitchCompat>(R.id.swRepeatDownload)?.isChecked =
+            AppSettingsStore.isRepeatDownloadEnabled(this)
     }
 
     private fun refreshOpenRouterCard() {
@@ -1156,6 +1173,7 @@ class SettingsActivity : AppCompatActivity() {
         val aiDeleteSpeed = AppSettingsStore.getAiDeleteSpeed(this)
         val aiPageSpeed = AppSettingsStore.getAiPageSpeed(this)
         val keyboardTypingEnabled = AppSettingsStore.isKeyboardTypingEnabled(this)
+        val repeatDownloadEnabled = AppSettingsStore.isRepeatDownloadEnabled(this)
         val settingsObj = JSONObject().apply {
             put("defaultGoogleMode", if (homeMode == "images") "images" else "web")
             put("autoOpenPastedUrl", true)
@@ -1173,6 +1191,7 @@ class SettingsActivity : AppCompatActivity() {
             put("aiDeleteSpeed", aiDeleteSpeed)
             put("aiPageSpeed", aiPageSpeed)
             put("keyboardTypingEnabled", keyboardTypingEnabled)
+            put("repeatDownloadEnabled", repeatDownloadEnabled)
         }
         return JSONObject().apply {
             put("schemaVersion", 2)
@@ -1195,6 +1214,7 @@ class SettingsActivity : AppCompatActivity() {
             put("aiDeleteSpeed", aiDeleteSpeed)
             put("aiPageSpeed", aiPageSpeed)
             put("keyboardTypingEnabled", keyboardTypingEnabled)
+            put("repeatDownloadEnabled", repeatDownloadEnabled)
             put("history", arr)
             put("visits", visits)
             put("bookmarks", bookmarks)
@@ -1409,6 +1429,7 @@ class SettingsActivity : AppCompatActivity() {
                 if (hasKey("aiDeleteSpeed")) AppSettingsStore.setAiDeleteSpeed(this, optStr("aiDeleteSpeed"))
                 if (hasKey("aiPageSpeed")) AppSettingsStore.setAiPageSpeed(this, optStr("aiPageSpeed"))
                 if (hasKey("keyboardTypingEnabled")) AppSettingsStore.setKeyboardTypingEnabled(this, optBool("keyboardTypingEnabled"))
+                if (hasKey("repeatDownloadEnabled")) AppSettingsStore.setRepeatDownloadEnabled(this, optBool("repeatDownloadEnabled"))
 
                 if (records != null) DownloadHistoryStore.replaceAll(this, records)
                 if (visits != null) BrowsingHistoryStore.replaceAll(this, visits)

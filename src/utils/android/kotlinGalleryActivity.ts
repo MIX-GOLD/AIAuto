@@ -1100,8 +1100,28 @@ class GalleryActivity : AppCompatActivity() {
                     return@awaitBatchDimensionsThenProceed
                 }
 
+                val repeatEnabled = AppSettingsStore.isRepeatDownloadEnabled(this)
+                val (filteredTargets, skippedUploadedCount) = FreeimageUploadStore.filterTargetsRespectingRepeat(this, targets)
+                if (filteredTargets.isEmpty()) {
+                    finishGalleryAiAutoFlow()
+                    val msg = if (!repeatEnabled && skippedUploadedCount > 0) {
+                        "التحميل المتكرر متوقف: تم تخطي \$skippedUploadedCount صورة مرفوعة مسبقًا."
+                    } else {
+                        "AI Auto: لا توجد صور جديدة قابلة للرفع."
+                    }
+                    showGalleryNotice(msg, 3600L)
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                    return@awaitBatchDimensionsThenProceed
+                }
+                if (!repeatEnabled && skippedUploadedCount > 0) {
+                    showGalleryNotice(
+                        "التحميل المتكرر متوقف: تم تخطي \$skippedUploadedCount صورة مرفوعة مسبقًا (\${filteredTargets.size} جديدة)",
+                        3000L
+                    )
+                }
+
                 rebuildVisibleList()
-                visibleImages = targets
+                visibleImages = filteredTargets
                 selectedUrls.clear()
                 adapter.notifyDataSetChanged()
                 syncDedupeQuickBarUi()
@@ -1109,12 +1129,12 @@ class GalleryActivity : AppCompatActivity() {
                 updateSelectionUi()
                 updateStatsUi()
                 val qualityBadge = if (preferredAiQuality == "lowest") "أقل جودة · توفير البيانات" else "أعلى جودة"
-                showAiTaskStrip("تنقية الدفعة: \${targets.size} صورة (\$qualityBadge)")
+                showAiTaskStrip("تنقية الدفعة: \${filteredTargets.size} صورة (\$qualityBadge)")
 
                 tvTitle.text = "AI Auto: فحص الصور..."
-                analyzePixivImageSet(targets) {
+                analyzePixivImageSet(filteredTargets) {
                     if (isFinishing || isDestroyed || !autoSelectAndOpenOptionsStarted) return@analyzePixivImageSet
-                    startHumanAutoSelection(targets)
+                    startHumanAutoSelection(filteredTargets)
                 }
             }
         }
@@ -4400,21 +4420,19 @@ class GalleryActivity : AppCompatActivity() {
                             aiSuggestedPixivTitle.ifBlank { pageTitle }
                         }
                     ).replace(Regex("\\\\s+"), " ").trim().take(80).ifBlank { "OfoqImages" }
-                    if (FreeimageUploadStore.hasCreatedAlbumTitle(this, resolvedAlbumTitle)) {
-                        AppSessionData.resetPendingFreeimageUpload()
-                        finishGalleryAiAutoFlow()
-                        Toast.makeText(
-                            this,
-                            "توقف Ofoq Smart Brain: الألبوم «\$resolvedAlbumTitle» تم إنشاؤه مسبقًا على Freeimage. لن ننشئ ألبومًا بنفس الاسم مرتين.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                        return@runOnUiThread
+                    val albumAlreadyExists = FreeimageUploadStore.hasCreatedAlbumTitle(this, resolvedAlbumTitle)
+                    val existingAlbumUrl = if (albumAlreadyExists) {
+                        FreeimageUploadStore.getCreatedAlbumUrl(this, resolvedAlbumTitle)
+                    } else {
+                        ""
                     }
                     AppSessionData.resetPendingFreeimageUpload()
                     AppSessionData.pendingFreeimageBatchId = "ofoq_ai_auto_\${System.currentTimeMillis()}"
                     AppSessionData.pendingFreeimageExpectedCount = savedUris.size
                     AppSessionData.pendingFreeimageFileNames = savedFileNames.toList()
                     AppSessionData.pendingFreeimageBatchUris = savedUris.toList()
+                    AppSessionData.pendingFreeimageSourceUrls = targets.toList()
+                    AppSessionData.pendingFreeimageSourcePageUrl = pageUrl
                     AppSessionData.pendingFreeimageLocalFolderPath = "Downloads/\$targetFolder"
                     AppSessionData.pendingFreeimageSavedCount = savedUris.size
                     AppSessionData.pendingFreeimageLocalFolderReady = true
@@ -4423,10 +4441,20 @@ class GalleryActivity : AppCompatActivity() {
                         PixivFoldersStore.extractEnglishOnlyTags(aiSuggestedPixivTags, 30)
                             .joinToString(", ")
                     AppSessionData.pendingFreeimageAutoUpload = true
-                    AppSessionData.pendingFreeimageCreateAlbumFirst = true
-                    AppSessionData.pendingFreeimageAlbumSubmitted = false
-                    AppSessionData.pendingFreeimageAlbumCreatedUrl = ""
+                    if (albumAlreadyExists) {
+                        AppSessionData.pendingFreeimageCreateAlbumFirst = false
+                        AppSessionData.pendingFreeimageAlbumSubmitted = true
+                        AppSessionData.pendingFreeimageAlbumCreatedUrl = existingAlbumUrl
+                        AppSessionData.pendingFreeimageExistingAlbumUrl = existingAlbumUrl
+                    } else {
+                        AppSessionData.pendingFreeimageCreateAlbumFirst = true
+                        AppSessionData.pendingFreeimageAlbumSubmitted = false
+                        AppSessionData.pendingFreeimageAlbumCreatedUrl = ""
+                        AppSessionData.pendingFreeimageExistingAlbumUrl = ""
+                    }
                     AppSessionData.pendingFreeimageAlbumMenuOpened = false
+                    AppSessionData.pendingFreeimageMoveToAlbumMode = false
+                    AppSessionData.pendingFreeimageUnlinkedUploadedUrls = emptyList()
                     AppSessionData.aiAutoTaskRunning = true
                     AppSessionData.galleryAiAutoActive = false
                     autoSelectAndOpenOptionsPending = false
@@ -4436,13 +4464,23 @@ class GalleryActivity : AppCompatActivity() {
 
                     val savedFreeimageProfile = AppSettingsStore.getFreeimageProfileUrl(this)
                         .ifBlank { "https://freeimage.host/" }
+                    val targetFreeimageUrl = if (albumAlreadyExists && existingAlbumUrl.isNotBlank()) {
+                        existingAlbumUrl
+                    } else {
+                        savedFreeimageProfile
+                    }
+                    val statusToast = if (albumAlreadyExists) {
+                        "الألبوم «\$resolvedAlbumTitle» موجود مسبقًا؛ نفتح Freeimage لرفع \${savedUris.size} صورة داخله دون تكرار الألبوم."
+                    } else {
+                        "أكد Android وجود مجلد Downloads/\$targetFolder (\${savedUris.size}/\${targets.size}). الآن نفتح صفحتك الرئيسية على Freeimage لإنشاء الألبوم وتجهيز القائمة."
+                    }
                     Toast.makeText(
                         this,
-                        "أكد Android وجود مجلد Downloads/\$targetFolder (\${savedUris.size}/\${targets.size}). الآن نفتح صفحتك الرئيسية على Freeimage لإنشاء الألبوم وتجهيز القائمة.",
+                        statusToast,
                         Toast.LENGTH_LONG
                     ).show()
                     val browserIntent = Intent(this, BrowserActivity::class.java).apply {
-                        putExtra(BrowserActivity.EXTRA_INITIAL_URL, savedFreeimageProfile)
+                        putExtra(BrowserActivity.EXTRA_INITIAL_URL, targetFreeimageUrl)
                         flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     }
                     startActivity(browserIntent)

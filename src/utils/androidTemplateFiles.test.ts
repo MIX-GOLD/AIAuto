@@ -1272,3 +1272,63 @@ test('AI Auto uses keyboard-default char-by-char typing (no smart-cursor EditTex
   assert.match(browser, /val albumImagesVerified = payload\.optBoolean\("albumImagesVerified", false\)/);
   assert.match(browser, /expected > 0 && albumVerified && albumImagesVerified && albumLinks\.size >= expected/);
 });
+
+test('Freeimage Case 1/Case 2 routing, repeat download toggle, duplicate album/image protection, and strict smart cursor visibility check', () => {
+  const entries = getAndroidProjectZipEntries();
+  const settingsXml = entries.find((e) => e.path.endsWith('/activity_settings.xml'));
+  const appStorageEntry = entries.find((e) => e.path.endsWith('/AppStorage.kt'));
+  const settingsEntry = entries.find((e) => e.path.endsWith('/SettingsActivity.kt'));
+  const galleryEntry = entries.find((e) => e.path.endsWith('/GalleryActivity.kt'));
+  const browserEntry = entries.find((e) => e.path.endsWith('/BrowserActivity.kt'));
+  assert.ok(settingsXml && appStorageEntry && settingsEntry && galleryEntry && browserEntry);
+
+  const xml = settingsXml.content;
+  const appStorage = appStorageEntry.content;
+  const settings = settingsEntry.content;
+  const gallery = galleryEntry.content;
+  const browser = browserEntry.content;
+
+  // 1) Repeat download toggle in Settings + backup/restore + storage
+  assert.match(xml, /id="@\+id\/swRepeatDownload"/);
+  assert.match(xml, /تفعيل \/ إيقاف التحميل المتكرر/);
+  assert.match(appStorage, /private const val KEY_REPEAT_DOWNLOAD_ENABLED = "repeat_download_enabled"/);
+  assert.match(appStorage, /fun isRepeatDownloadEnabled\(/);
+  assert.match(appStorage, /fun setRepeatDownloadEnabled\(/);
+  assert.match(settings, /R\.id\.swRepeatDownload/);
+  assert.match(settings, /put\("repeatDownloadEnabled",\s*repeatDownloadEnabled\)/);
+  assert.match(browser, /val repeatActive = recordStatus == "verified" &&\s*AppSettingsStore\.isRepeatDownloadEnabled\(this@BrowserActivity\) &&\s*!aiAutoStopRequested/);
+  assert.match(browser, /pendingRepeatCycleRunnable/);
+
+  // 2) Duplicate image/album guards respecting repeat toggle
+  assert.match(appStorage, /fun filterTargetsRespectingRepeat\(/);
+  assert.match(appStorage, /fun recordUploadedSourceUrls\(/);
+  assert.match(appStorage, /fun getCreatedAlbumUrl\(/);
+  assert.match(appStorage, /fun recordCreatedAlbum\(/);
+  assert.match(gallery, /FreeimageUploadStore\.filterTargetsRespectingRepeat\(this,\s*targets\)/);
+  assert.match(gallery, /FreeimageUploadStore\.getCreatedAlbumUrl\(this,\s*resolvedAlbumTitle\)/);
+
+  // 3) Freeimage home Case 1 (uploaded_unlinked -> S -> My profile -> album -> Actions -> Move to album -> verify)
+  assert.match(appStorage, /var pendingFreeimageMoveToAlbumMode: Boolean = false/);
+  assert.match(appStorage, /var pendingFreeimageUnlinkedUploadedUrls: List<String> = emptyList\(\)/);
+  assert.match(browser, /event == "uploaded_unlinked"/);
+  assert.match(browser, /AppSessionData\.pendingFreeimageMoveToAlbumMode = true/);
+  assert.match(browser, /function runSelectAndMoveUnlinkedImagesOnProfile\(/);
+  assert.match(browser, /function findActionsMenuBtn\(/);
+  assert.match(browser, /function findMoveToAlbumMenuItem\(/);
+  assert.match(browser, /function confirmMoveIntoTargetAlbum\(/);
+  assert.match(browser, /function verifyUploadedImagesInsideAlbum\(/);
+
+  // 4) Freeimage Case 2 (album ready -> ☰ -> upload -> verify right album)
+  assert.match(browser, /function selectAlbumInUploadBoxOrNeedNavigation\(/);
+  assert.match(browser, /function ensureTargetAlbumSelectedInUploadBox\(/);
+  assert.match(browser, /if \(!createAlbumFirst && albumSubmitted\)/);
+
+  // 5) Smart cursor strict visibility & logo occlusion block + immediate stop
+  assert.match(browser, /window\.__ofoqDescribeElementPoint = function\(el\)/);
+  assert.match(browser, /document\.elementFromPoint/);
+  assert.match(browser, /onAiCursorBlockedReason/);
+  assert.match(browser, /function isUploadModalActuallyOpen\(/);
+  assert.match(browser, /function isInsideTopBarOrLogo\(/);
+  assert.match(browser, /aiAutoStopRequested = true/);
+});
+

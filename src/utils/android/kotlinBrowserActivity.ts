@@ -166,6 +166,8 @@ class BrowserActivity : AppCompatActivity() {
     private var pendingTabNavigationRunnable: Runnable? = null
     private var hostRecoveryAttempts: Int = 0
     private var lastHostRecoveryBatchKey: String = ""
+    @Volatile private var aiAutoStopRequested = false
+    private var pendingRepeatCycleRunnable: Runnable? = null
     private val autoTypeHandler = Handler(Looper.getMainLooper())
 
     private fun cancelPendingAiCleanerAfterLoad() {
@@ -422,7 +424,7 @@ class BrowserActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
                 isCursorPreviewRunning = false
                 val safeId = requestId.replace("'", "").replace("\\\\", "")
-                if (!isBrowserAiAutoActiveForCursor()) {
+                if (aiAutoStopRequested || !isBrowserAiAutoActiveForCursor()) {
                     if (safeId.isNotBlank()) {
                         webView.evaluateJavascript(
                             "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', false);",
@@ -434,6 +436,7 @@ class BrowserActivity : AppCompatActivity() {
                 }
                 val safeNx = nx.coerceIn(0.005f, 0.995f)
                 val safeNy = ny.coerceIn(0.005f, 0.995f)
+                val expectedTip = webNormalizedToRootPoint(safeNx, safeNy)
                 moveBrowserAiCursorTo(
                     safeNx,
                     safeNy,
@@ -441,7 +444,13 @@ class BrowserActivity : AppCompatActivity() {
                     clicking = true,
                     onArrived = {
                         if (isFinishing || isDestroyed || !::webView.isInitialized) return@moveBrowserAiCursorTo
-                        val tapped = dispatchWebViewTapAtNormalized(safeNx, safeNy)
+                        val tipAligned = !aiAutoStopRequested &&
+                            currentBrowserCursorTipX >= 0f &&
+                            Math.hypot(
+                                (currentBrowserCursorTipX - expectedTip.first).toDouble(),
+                                (currentBrowserCursorTipY - expectedTip.second).toDouble()
+                            ) <= 6.0
+                        val tapped = if (tipAligned) dispatchWebViewTapAtNormalized(safeNx, safeNy) else false
                         if (safeId.isNotBlank()) {
                             webView.evaluateJavascript(
                                 "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', " + (if (tapped) "true" else "false") + ");",
@@ -450,6 +459,40 @@ class BrowserActivity : AppCompatActivity() {
                         }
                     }
                 )
+            }
+        }
+
+        @JavascriptInterface
+        fun onAiCursorBlockedReason(label: String, reason: String) {
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                isCursorPreviewRunning = false
+                val targetName = label.trim().ifBlank { "العنصر المطلوب" }
+                val finalReason = reason.trim().ifBlank {
+                    "العنصر المطلوب غير ظاهر على الشاشة ولا يمكن للماوس الذكي النقر عليه: \$targetName"
+                }
+                stopAllAiAutoAndSmartBrainAutomations(
+                    disableAllModes = false,
+                    reasonMessage = null,
+                    keepTopBarError = true
+                )
+                refreshImgbbBatchBar(0, 10, finalReason, true)
+                Toast.makeText(this@BrowserActivity, finalReason, Toast.LENGTH_LONG).show()
+            }
+        }
+
+        @JavascriptInterface
+        fun onFreeimageAlbumDiscovered(title: String, albumUrl: String) {
+            runOnUiThread {
+                val cleanUrl = albumUrl.trim()
+                if (isFreeimageAlbumUrl(cleanUrl)) {
+                    AppSessionData.pendingFreeimageAlbumCreatedUrl = cleanUrl
+                    AppSessionData.pendingFreeimageExistingAlbumUrl = cleanUrl
+                    val effectiveTitle = title.trim().ifBlank { AppSessionData.pendingFreeimageAlbumTitle.trim() }
+                    if (effectiveTitle.isNotBlank()) {
+                        FreeimageUploadStore.recordCreatedAlbum(this@BrowserActivity, effectiveTitle, cleanUrl)
+                    }
+                }
             }
         }
 
@@ -882,7 +925,7 @@ class BrowserActivity : AppCompatActivity() {
                 if (stage != "failed" &&
                     stage != "duplicate_album" &&
                     stage != "awaiting_login" &&
-                    (!AppSessionData.pendingFreeimageAutoUpload || !AppSessionData.pendingFreeimageCreateAlbumFirst)
+                    (aiAutoStopRequested || !AppSessionData.pendingFreeimageAutoUpload)
                 ) {
                     return@runOnUiThread
                 }
@@ -895,17 +938,18 @@ class BrowserActivity : AppCompatActivity() {
                     "step_5_private_only" -> 5
                     "step_6_save" -> 6
                     "step_7_menu", "menu_opened" -> 7
-                    "step_8_upload_menu" -> 8
-                    "step_9_browse_device" -> 9
-                    "upload_monitor_ready" -> 10
+                    "step_8_upload_menu", "move_1_select_images" -> 8
+                    "step_9_browse_device", "move_2_actions", "move_3_move_album", "move_4_confirm" -> 9
+                    "upload_monitor_ready", "move_5_verify" -> 10
                     else -> 0
                 }
                 val cleanMessage = message.trim().ifBlank { "Ofoq Smart Brain: متابعة إنشاء الألبوم والرفع التلقائي..." }
                 if (albumUrl.startsWith("http") && isFreeimageAlbumUrl(albumUrl)) {
                     AppSessionData.pendingFreeimageAlbumCreatedUrl = albumUrl
+                    AppSessionData.pendingFreeimageExistingAlbumUrl = albumUrl
                     val createdTitle = AppSessionData.pendingFreeimageAlbumTitle.trim()
                     if (createdTitle.isNotBlank()) {
-                        FreeimageUploadStore.recordCreatedAlbumTitle(this@BrowserActivity, createdTitle)
+                        FreeimageUploadStore.recordCreatedAlbum(this@BrowserActivity, createdTitle, albumUrl)
                     }
                 }
                 when (stage) {
@@ -913,7 +957,11 @@ class BrowserActivity : AppCompatActivity() {
                         AppSessionData.pendingFreeimageAlbumSubmitted = true
                         val createdTitle = AppSessionData.pendingFreeimageAlbumTitle.trim()
                         if (createdTitle.isNotBlank()) {
-                            FreeimageUploadStore.recordCreatedAlbumTitle(this@BrowserActivity, createdTitle)
+                            FreeimageUploadStore.recordCreatedAlbum(
+                                this@BrowserActivity,
+                                createdTitle,
+                                AppSessionData.pendingFreeimageAlbumCreatedUrl
+                            )
                         }
                         refreshImgbbBatchBar(stepDone, 10, "Ofoq Smart Brain: \$cleanMessage", true)
                     }
@@ -1037,7 +1085,8 @@ class BrowserActivity : AppCompatActivity() {
                 },
                 imageUrls = recordLinks,
                 failedFileNames = failedNames,
-                status = recordStatus
+                status = recordStatus,
+                sourceUrls = AppSessionData.pendingFreeimageSourceUrls.toList()
             )
 
             runOnUiThread {
@@ -1112,28 +1161,127 @@ class BrowserActivity : AppCompatActivity() {
                         refreshImgbbBatchBar(percent, 100, status, true)
                     }
                     "completed", "uploaded_unlinked", "partial", "unverified" -> {
+                        val uploadedCandidateLinks = (uploadLinks + AppSessionData.pendingFreeimageImageUrls).distinct()
+                        if (event == "uploaded_unlinked" &&
+                            uploadedCandidateLinks.isNotEmpty() &&
+                            !aiAutoStopRequested &&
+                            AppSessionData.pendingFreeimageAlbumCreatedUrl.isBlank()
+                        ) {
+                            isFreeimageUploadTracking = false
+                            AppSessionData.pendingFreeimageMoveToAlbumMode = true
+                            AppSessionData.pendingFreeimageUnlinkedUploadedUrls =
+                                (AppSessionData.pendingFreeimageUnlinkedUploadedUrls + uploadedCandidateLinks).distinct()
+                            AppSessionData.pendingFreeimageImageUrls = AppSessionData.pendingFreeimageUnlinkedUploadedUrls
+                            AppSessionData.pendingFreeimageFilesDelivered = true
+                            AppSessionData.pendingFreeimageUploadStarted = false
+                            AppSessionData.pendingFreeimageCreateAlbumFirst = true
+                            AppSessionData.pendingFreeimageAlbumSubmitted = false
+                            AppSessionData.pendingFreeimageAlbumMenuOpened = false
+                            val moveMsg = "تم رفع \${AppSessionData.pendingFreeimageUnlinkedUploadedUrls.size} صورة؛ جاري الانتقال عبر أيقونة الحساب (S) ثم «ملفي الشخصي» لإنشاء الألبوم ونقلها إليه دون إعادة الرفع."
+                            refreshImgbbBatchBar(1, 10, moveMsg, true)
+                            Toast.makeText(this@BrowserActivity, moveMsg, Toast.LENGTH_LONG).show()
+                            val profileTarget = AppSettingsStore.getFreeimageProfileUrl(this@BrowserActivity)
+                                .ifBlank { "https://freeimage.host/" }
+                            if (::webView.isInitialized && isFreeimageHost(webView.url)) {
+                                autoTypeHandler.postDelayed({
+                                    if (!isFinishing && !aiAutoStopRequested && AppSessionData.pendingFreeimageMoveToAlbumMode) {
+                                        installFreeimageAutoCreateAlbumScript()
+                                    }
+                                }, 450L)
+                            } else {
+                                openUrlInSiteTab(profileTarget)
+                            }
+                            return@runOnUiThread
+                        }
+
+                        val returnPixivUrl = AppSessionData.pendingFreeimageSourcePageUrl.trim()
+                        val sourceBatchUrls = AppSessionData.pendingFreeimageSourceUrls.toList()
                         isFreeimageUploadTracking = false
                         FreeimageUploadStore.save(this@BrowserActivity, record)
-                        AppSessionData.resetPendingFreeimageUpload()
-                        AppSessionData.aiAutoTaskRunning = false
-                        AppSessionData.galleryAiAutoActive = false
-                        AppSessionData.browserAiAutoActive = AppSettingsStore.isAiAutoCleanEnabled(this@BrowserActivity)
-                        refreshAiAutoUi()
-                        if (!isCursorPreviewRunning) hideBrowserAiCursor(force = false)
-                        val message = when (recordStatus) {
-                            "verified" -> "تم رفع الصور والتأكد من ظهور " + record.uploadedCount + " من " + record.expectedCount + " صورة داخل الألبوم بنجاح."
-                            "uploaded_unlinked" -> "تم العثور على " + record.uploadedCount + " رابط صورة، لكن لم نستطع تأكيد رابط الألبوم."
-                            "partial" -> "تم العثور على " + record.uploadedCount + " رابطًا من أصل " + record.expectedCount + "، لكن لم نؤكد ظهور كل صور الدفعة داخل الألبوم."
-                            else -> "وصلنا إلى نهاية مراقبة الرفع، لكن لم يظهر تأكيد فعلي للصور داخل الألبوم."
+                        if (recordStatus == "verified" && sourceBatchUrls.isNotEmpty()) {
+                            FreeimageUploadStore.recordUploadedSourceUrls(this@BrowserActivity, sourceBatchUrls)
                         }
-                        refreshImgbbBatchBar(
-                            record.uploadedCount,
-                            record.expectedCount.coerceAtLeast(1),
-                            message,
-                            true
-                        )
-                        Toast.makeText(this@BrowserActivity, message, Toast.LENGTH_LONG).show()
-                        showFreeimageUploadRecordDialog(record)
+                        AppSessionData.resetPendingFreeimageUpload()
+
+                        val repeatActive = recordStatus == "verified" &&
+                            AppSettingsStore.isRepeatDownloadEnabled(this@BrowserActivity) &&
+                            !aiAutoStopRequested
+
+                        if (repeatActive) {
+                            lastAutoFolderUrl = ""
+                            AppSessionData.aiAutoTaskRunning = true
+                            AppSessionData.galleryAiAutoActive = false
+                            AppSettingsStore.setAiAutoFolderEnabled(this@BrowserActivity, true)
+                            refreshAiAutoUi()
+                            ensureBrowserAiCursorVisible("دورة جديدة · التحميل المتكرر مفعّل")
+                            val repeatMsg = "اكتملت الدورة (\${record.uploadedCount}/\${record.expectedCount}). التحميل المتكرر مفعّل — جاري بدء الدورة التالية..."
+                            refreshImgbbBatchBar(record.uploadedCount, record.expectedCount.coerceAtLeast(1), repeatMsg, true)
+                            Toast.makeText(this@BrowserActivity, repeatMsg, Toast.LENGTH_LONG).show()
+                            pendingRepeatCycleRunnable?.let { autoTypeHandler.removeCallbacks(it) }
+                            val nextCycleTask = Runnable {
+                                pendingRepeatCycleRunnable = null
+                                if (isFinishing || isDestroyed || aiAutoStopRequested ||
+                                    !AppSettingsStore.isRepeatDownloadEnabled(this@BrowserActivity)
+                                ) {
+                                    return@Runnable
+                                }
+                                lastAutoFolderUrl = ""
+                                val nextPixivTab = tabsState.tabs.firstOrNull {
+                                    it.url.contains("pixiv.net", ignoreCase = true) &&
+                                        it.url.contains("/artworks/", ignoreCase = true)
+                                } ?: tabsState.tabs.firstOrNull { tabSiteKey(it.url) == "pixiv.net" }
+                                val targetPixivUrl = when {
+                                    returnPixivUrl.contains("pixiv.net", ignoreCase = true) -> returnPixivUrl
+                                    nextPixivTab != null -> nextPixivTab.url
+                                    else -> ""
+                                }
+                                if (targetPixivUrl.isNotBlank()) {
+                                    if (nextPixivTab != null) {
+                                        switchToTab(nextPixivTab.id, targetPixivUrl)
+                                    } else {
+                                        openUrlInSiteTab(targetPixivUrl)
+                                    }
+                                    autoTypeHandler.postDelayed({
+                                        if (!isFinishing && !aiAutoStopRequested &&
+                                            AppSettingsStore.isRepeatDownloadEnabled(this@BrowserActivity)
+                                        ) {
+                                            val currentActiveUrl = webView.url.orEmpty()
+                                            if (currentActiveUrl.contains("pixiv.net", ignoreCase = true) &&
+                                                currentActiveUrl.contains("/artworks/", ignoreCase = true)
+                                            ) {
+                                                schedulePixivAutoGalleryDownload(currentActiveUrl, 1200L)
+                                            }
+                                        }
+                                    }, 1400L)
+                                }
+                            }
+                            pendingRepeatCycleRunnable = nextCycleTask
+                            autoTypeHandler.postDelayed(nextCycleTask, 1800L)
+                        } else {
+                            AppSessionData.aiAutoTaskRunning = false
+                            AppSessionData.galleryAiAutoActive = false
+                            if (!AppSettingsStore.isRepeatDownloadEnabled(this@BrowserActivity)) {
+                                AppSettingsStore.setAiAutoFolderEnabled(this@BrowserActivity, false)
+                                AppSettingsStore.setAiAutoImgbbEnabled(this@BrowserActivity, false)
+                            }
+                            AppSessionData.browserAiAutoActive = AppSettingsStore.isAiAutoCleanEnabled(this@BrowserActivity)
+                            refreshAiAutoUi()
+                            if (!isCursorPreviewRunning) hideBrowserAiCursor(force = false)
+                            val message = when (recordStatus) {
+                                "verified" -> "تم رفع الصور والتأكد من ظهور " + record.uploadedCount + " من " + record.expectedCount + " صورة داخل الألبوم بنجاح (توقف بعد دورة واحدة)."
+                                "uploaded_unlinked" -> "تم العثور على " + record.uploadedCount + " رابط صورة، لكن لم نستطع تأكيد رابط الألبوم."
+                                "partial" -> "تم العثور على " + record.uploadedCount + " رابطًا من أصل " + record.expectedCount + "، لكن لم نؤكد ظهور كل صور الدفعة داخل الألبوم."
+                                else -> "وصلنا إلى نهاية مراقبة الرفع، لكن لم يظهر تأكيد فعلي للصور داخل الألبوم."
+                            }
+                            refreshImgbbBatchBar(
+                                record.uploadedCount,
+                                record.expectedCount.coerceAtLeast(1),
+                                message,
+                                true
+                            )
+                            Toast.makeText(this@BrowserActivity, message, Toast.LENGTH_LONG).show()
+                            showFreeimageUploadRecordDialog(record)
+                        }
                     }
                     "failed" -> {
                         isFreeimageUploadTracking = false
@@ -1237,8 +1385,8 @@ class BrowserActivity : AppCompatActivity() {
         excludeTabId: String?
     ): UploadHostLookupResult {
         val createAlbumFirst = expectedKind == "freeimage" &&
-            AppSessionData.pendingFreeimageCreateAlbumFirst &&
-            !AppSessionData.pendingFreeimageFilesDelivered
+            (AppSessionData.pendingFreeimageMoveToAlbumMode ||
+                (AppSessionData.pendingFreeimageCreateAlbumFirst && !AppSessionData.pendingFreeimageFilesDelivered))
         val isTarget: (String?) -> Boolean = { candidate ->
             when (expectedKind) {
                 "imgbb" -> isImgbbHost(candidate) && !isAuthGatewayUrl(candidate)
@@ -1246,6 +1394,9 @@ class BrowserActivity : AppCompatActivity() {
             }
         }
         val normalizeFreeimageUrl: (String) -> String = { raw ->
+            val existingAlbum = AppSessionData.pendingFreeimageExistingAlbumUrl
+                .ifBlank { AppSessionData.pendingFreeimageAlbumCreatedUrl }
+                .trim()
             if (createAlbumFirst) {
                 val savedProfile = AppSettingsStore.getFreeimageProfileUrl(this).trim()
                 when {
@@ -1254,8 +1405,10 @@ class BrowserActivity : AppCompatActivity() {
                     savedProfile.isNotBlank() -> savedProfile
                     else -> "https://freeimage.host/"
                 }
+            } else if (isFreeimageAlbumUrl(existingAlbum)) {
+                existingAlbum
             } else if (!raw.contains("/upload", ignoreCase = true)) {
-                "https://freeimage.host/upload"
+                "https://freeimage.host/"
             } else {
                 raw
             }
@@ -1272,11 +1425,20 @@ class BrowserActivity : AppCompatActivity() {
                     ?: urls.firstOrNull { isFreeimageAlbumUrl(it) }
                     ?: urls.firstOrNull { isTarget(it) }
             } else {
-                urls.firstOrNull { isTarget(it) && it.contains("/upload", ignoreCase = true) }
+                urls.firstOrNull { isFreeimageAlbumUrl(it) }
+                    ?: urls.firstOrNull { isTarget(it) && !it.contains("/upload", ignoreCase = true) }
                     ?: urls.firstOrNull { isTarget(it) }
             }
         }
 
+        if (expectedKind == "freeimage" && !createAlbumFirst) {
+            val readyAlbum = AppSessionData.pendingFreeimageExistingAlbumUrl
+                .ifBlank { AppSessionData.pendingFreeimageAlbumCreatedUrl }
+                .trim()
+            if (isFreeimageAlbumUrl(readyAlbum)) {
+                return UploadHostLookupResult(readyAlbum, "الألبوم الموجود على Freeimage")
+            }
+        }
         if (createAlbumFirst) {
             val savedProfile = AppSettingsStore.getFreeimageProfileUrl(this).trim()
             if (isFreeimageProfilePath(savedProfile)) {
@@ -1513,7 +1675,7 @@ class BrowserActivity : AppCompatActivity() {
             put("filesDelivered", AppSessionData.pendingFreeimageFilesDelivered)
             put("albumTitle", AppSessionData.pendingFreeimageAlbumTitle)
             put("albumDescription", AppSessionData.pendingFreeimageAlbumDescription)
-            put("albumCreatedUrl", AppSessionData.pendingFreeimageAlbumCreatedUrl)
+            put("albumCreatedUrl", AppSessionData.pendingFreeimageAlbumCreatedUrl.ifBlank { AppSessionData.pendingFreeimageExistingAlbumUrl })
             put("autoRequestPicker", autoRequestPicker)
         }
         val script = "window.__ofoqFreeimageResume = \$resumeState;\\n" + smartCursorJsPrelude() + "\\n" + """
@@ -1804,13 +1966,15 @@ class BrowserActivity : AppCompatActivity() {
     }
     function ensureTargetAlbumSelectedInUploadBox() {
       var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]') || document;
-      var albumSelect = uploadRoot.querySelector('select[name*="album"],select[id*="album"]');
-      if (!albumSelect) return;
-      var targetId = '';
+      var albumSelect = uploadRoot.querySelector('select[name*="album"],select[id*="album"],select[name*="upload-album"]');
       var refAlbumUrl = currentAlbumUrl() || state.expectedAlbumUrl || '';
+      var targetId = '';
       var match = refAlbumUrl.match(/\\/a\\/([^/?#]+)/i);
       if (match && match[1]) targetId = match[1].toLowerCase();
       var targetTitle = String(state.albumTitle || '').trim().toLowerCase();
+      if (!albumSelect) {
+        return !!(targetId && currentAlbumUrl() && currentAlbumUrl().toLowerCase().indexOf(targetId) !== -1);
+      }
       var options = Array.prototype.slice.call(albumSelect.options || []);
       var chosen = options.find(function(opt) {
         var val = String(opt.value || '').toLowerCase();
@@ -1818,16 +1982,23 @@ class BrowserActivity : AppCompatActivity() {
         if (targetId && val && val.indexOf(targetId) !== -1) return true;
         return !!(targetTitle && txt && txt === targetTitle);
       });
-      if (chosen && albumSelect.selectedIndex !== chosen.index) {
-        albumSelect.value = chosen.value;
-        albumSelect.selectedIndex = chosen.index;
-        albumSelect.dispatchEvent(new Event('input', { bubbles: true }));
-        albumSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        try { if (window.jQuery) window.jQuery(albumSelect).trigger('change'); } catch (e) {}
+      if (chosen) {
+        if (albumSelect.selectedIndex !== chosen.index) {
+          albumSelect.value = chosen.value;
+          albumSelect.selectedIndex = chosen.index;
+          albumSelect.dispatchEvent(new Event('input', { bubbles: true }));
+          albumSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          try { if (window.jQuery) window.jQuery(albumSelect).trigger('change'); } catch (e) {}
+        }
+        return true;
       }
+      return !!(targetId && currentAlbumUrl() && currentAlbumUrl().toLowerCase().indexOf(targetId) !== -1);
     }
     function isVisible(el) {
       if (!el) return false;
+      if (window.__ofoqDescribeElementPoint) {
+        return !!window.__ofoqDescribeElementPoint(el).visible;
+      }
       var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
       return !!(el.getClientRects().length && (!style || (style.display !== 'none' && style.visibility !== 'hidden')));
     }
@@ -2255,8 +2426,22 @@ class BrowserActivity : AppCompatActivity() {
             }
           }
           if (!albumUrl && !state.expectedAlbumUrl && state.autoUpload &&
-              state.discoveredLinks.length === state.expected && !errorText && !state.albumCreateClicked) {
-            tryCreateAlbum();
+              state.discoveredLinks.length >= state.expected && !errorText && !state.albumCreateClicked) {
+            if (!tryCreateAlbum() && now - state.uploadCompleteAt >= 3500) {
+              state.finalized = true;
+              send('uploaded_unlinked', {
+                percent: percent,
+                imageUrls: newLinks,
+                albumImageUrls: albumListingLinks,
+                albumImagesVerified: false,
+                failedFileNames: failedFileNames(),
+                uploadedCount: newLinks.length,
+                unconfirmedCount: 0,
+                errorDetected: false,
+                message: 'تم رفع الصور بدون ألبوم؛ ننتقل الآن لإنشاء الألبوم ونقل الصور إليه.'
+              });
+              return;
+            }
           }
           if (!state.waitingAlbumNotifiedAt || now - state.waitingAlbumNotifiedAt >= 3500) {
             state.waitingAlbumNotifiedAt = now;
@@ -2349,33 +2534,40 @@ class BrowserActivity : AppCompatActivity() {
 
     private fun installFreeimageAutoCreateAlbumScript() {
         if (!isFreeimageHost(webView.url) ||
+            aiAutoStopRequested ||
             !AppSessionData.pendingFreeimageAutoUpload ||
-            !AppSessionData.pendingFreeimageCreateAlbumFirst ||
-            AppSessionData.pendingFreeimageFilesDelivered ||
-            AppSessionData.pendingFreeimageUploadStarted
+            AppSessionData.pendingFreeimageUploadStarted ||
+            (AppSessionData.pendingFreeimageFilesDelivered && !AppSessionData.pendingFreeimageMoveToAlbumMode)
         ) return
         val targetAlbumTitle = AppSessionData.pendingFreeimageAlbumTitle.ifBlank { "OfoqImages" }
-        if (!AppSessionData.pendingFreeimageAlbumSubmitted &&
-            !AppSessionData.pendingFreeimageAlbumMenuOpened &&
-            FreeimageUploadStore.hasCreatedAlbumTitle(this, targetAlbumTitle)
+        val existingAlbumUrl = FreeimageUploadStore.getCreatedAlbumUrl(this, targetAlbumTitle)
+        if (existingAlbumUrl.isNotBlank() && AppSessionData.pendingFreeimageExistingAlbumUrl.isBlank()) {
+            AppSessionData.pendingFreeimageExistingAlbumUrl = existingAlbumUrl
+        }
+        if (FreeimageUploadStore.hasCreatedAlbumTitle(this, targetAlbumTitle) &&
+            !AppSessionData.pendingFreeimageAlbumSubmitted
         ) {
-            val dupMsg = "الألبوم «\$targetAlbumTitle» تم إنشاؤه مسبقًا. لن ننشئ ألبومًا بنفس الاسم مرتين."
-            stopAllAiAutoAndSmartBrainAutomations(
-                disableAllModes = false,
-                reasonMessage = null,
-                keepTopBarError = true
-            )
-            refreshImgbbBatchBar(0, 10, dupMsg, true)
-            Toast.makeText(this, dupMsg, Toast.LENGTH_LONG).show()
-            return
+            if (!AppSessionData.pendingFreeimageMoveToAlbumMode) {
+                AppSessionData.pendingFreeimageCreateAlbumFirst = false
+            }
+            AppSessionData.pendingFreeimageAlbumSubmitted = true
+            if (existingAlbumUrl.isNotBlank()) {
+                AppSessionData.pendingFreeimageAlbumCreatedUrl = existingAlbumUrl
+            }
         }
         val taskJson = JSONObject().apply {
             put("title", targetAlbumTitle)
             put("description", AppSessionData.pendingFreeimageAlbumDescription)
             put("privacy", "private")
+            put("createAlbumFirst", AppSessionData.pendingFreeimageCreateAlbumFirst)
+            put("moveToAlbumMode", AppSessionData.pendingFreeimageMoveToAlbumMode)
             put("albumSubmitted", AppSessionData.pendingFreeimageAlbumSubmitted)
             put("menuOpened", AppSessionData.pendingFreeimageAlbumMenuOpened)
             put("albumCreatedUrl", AppSessionData.pendingFreeimageAlbumCreatedUrl)
+            put("existingAlbumUrl", AppSessionData.pendingFreeimageExistingAlbumUrl)
+            put("unlinkedUploadedUrls", JSONArray(AppSessionData.pendingFreeimageUnlinkedUploadedUrls))
+            put("uploadedUrls", JSONArray(AppSessionData.pendingFreeimageImageUrls))
+            put("expectedCount", AppSessionData.pendingFreeimageExpectedCount)
         }.toString()
         val script = "window.__ofoqFreeimageAlbumTask = \$taskJson;\\n" + smartCursorJsPrelude() + "\\n" + """
 (function() {
@@ -2385,8 +2577,16 @@ class BrowserActivity : AppCompatActivity() {
     var task = window.__ofoqFreeimageAlbumTask || {};
     var albumTitle = String(task.title || 'OfoqImages').trim() || 'OfoqImages';
     var albumTags = String(task.description || '').trim();
+    var createAlbumFirst = !!task.createAlbumFirst;
+    var moveToAlbumMode = !!task.moveToAlbumMode;
     var albumSubmitted = !!task.albumSubmitted;
     var menuAlreadyOpened = !!task.menuOpened;
+    var targetAlbumUrl = String(task.albumCreatedUrl || task.existingAlbumUrl || '').trim();
+    var unlinkedUploadedUrls = Array.isArray(task.unlinkedUploadedUrls) ? task.unlinkedUploadedUrls : [];
+    if (!unlinkedUploadedUrls.length && Array.isArray(task.uploadedUrls)) {
+      unlinkedUploadedUrls = task.uploadedUrls;
+    }
+    var expectedUploadCount = Math.max(1, Number(task.expectedCount || unlinkedUploadedUrls.length || 1));
     window.__ofoqFreeimageAlbumAborted = false;
     window.__ofoqFreeimageAlbumTimers = window.__ofoqFreeimageAlbumTimers || [];
     if (window.__ofoqFreeimageAlbumFlowRunning) return;
@@ -2428,15 +2628,38 @@ class BrowserActivity : AppCompatActivity() {
     }
     function isVis(el) {
       if (!el) return false;
+      if (window.__ofoqDescribeElementPoint) {
+        return !!window.__ofoqDescribeElementPoint(el).visible;
+      }
       var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+      if (!st || st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') <= 0.02) return false;
       var r = el.getBoundingClientRect();
       return r.width > 4 && r.height > 4;
+    }
+    function isInsideTopBarOrLogo(el) {
+      return !!(el && el.closest && el.closest('#top-bar,.top-bar,header,nav,#logo,.logo,.top-bar-logo'));
+    }
+    function isUploadModalActuallyOpen() {
+      var box = document.querySelector('#anywhere-upload,.anywhere-upload,[data-content="anywhere-upload"]');
+      if (box && isVis(box)) {
+        var br = box.getBoundingClientRect();
+        if (br.width >= 180 && br.height >= 120) return true;
+      }
+      return /^\\/upload(\\/|$)/i.test(location.pathname || '');
     }
     function sendStage(stage, msg) {
       try {
         if (window.OfoqBridge && typeof window.OfoqBridge.onFreeimageAlbumStage === 'function') {
           window.OfoqBridge.onFreeimageAlbumStage(stage, location.href || '', msg || '');
+        }
+      } catch (e) {}
+    }
+    function notifyAlbumDiscovered(foundUrl) {
+      if (!foundUrl) return;
+      targetAlbumUrl = foundUrl;
+      try {
+        if (window.OfoqBridge && typeof window.OfoqBridge.onFreeimageAlbumDiscovered === 'function') {
+          window.OfoqBridge.onFreeimageAlbumDiscovered(albumTitle, foundUrl);
         }
       } catch (e) {}
     }
@@ -2471,10 +2694,18 @@ class BrowserActivity : AppCompatActivity() {
     function tapEl(el, label, afterCb) {
       if (!el || isAborted()) return;
       if (window.__ofoqCursorTapElement) {
-        window.__ofoqCursorTapElement(el, 'نقر · ' + label, function() {
+        window.__ofoqCursorTapElement(el, 'نقر · ' + label, function(tapped, blockedReason) {
           if (isAborted()) return;
+          if (!tapped) {
+            failOnce('failed', blockedReason || ('العنصر «' + label + '» غير ظاهر أو غير قابل للنقر حالياً.'));
+            return;
+          }
           if (typeof afterCb === 'function') trackTimer(afterCb, 340);
         });
+        return;
+      }
+      if (!isVis(el)) {
+        failOnce('failed', 'العنصر «' + label + '» غير ظاهر على الشاشة.');
         return;
       }
       cursorTo(el, 'نقر · ' + label, true);
@@ -2498,10 +2729,23 @@ class BrowserActivity : AppCompatActivity() {
         'account', 'api', 'plugin', 'a', 'i', 'image', 'images', 'album', 'albums'
       ].indexOf(s) !== -1;
     }
-    function isAlbumPageUrl() {
+    function isAlbumPageUrl(rawUrl) {
+      try {
+        var u = new URL(rawUrl || location.href);
+        return /^\\/a\\/[^/]+/i.test(u.pathname || '');
+      } catch (e) { return false; }
+    }
+    function extractAlbumId(rawUrl) {
+      try {
+        var m = String(rawUrl || '').match(/\\/a\\/([^/?#]+)/i);
+        return m && m[1] ? m[1].toLowerCase() : '';
+      } catch (e) { return ''; }
+    }
+    function isProfileHomePage() {
       try {
         var u = new URL(location.href);
-        return /^\\/a\\/[^/]+/i.test(u.pathname || '');
+        var parts = (u.pathname || '').replace(/^\\/+|\\/+$/g, '').split('/');
+        return parts.length >= 1 && parts[0] && !isReservedSegment(parts[0]);
       } catch (e) { return false; }
     }
     function findCreateAlbumBtn() {
@@ -2515,6 +2759,24 @@ class BrowserActivity : AppCompatActivity() {
         var t = norm(el.innerText || el.textContent || el.getAttribute('aria-label') || '');
         return /إنشاء\\s*ألبوم\\s*جديد|create\\s*new\\s*album/i.test(t);
       }) || null;
+    }
+    function findExistingAlbumUrlInDom(title) {
+      var key = normTitle(title);
+      if (!key) return '';
+      var links = Array.prototype.slice.call(document.querySelectorAll('a[href*="/a/"]'));
+      for (var i = 0; i < links.length; i++) {
+        var a = links[i];
+        var txt = normTitle(a.innerText || a.textContent || a.getAttribute('title') || '');
+        if (!txt && a.closest) {
+          var card = a.closest('.list-item,[data-type="album"]');
+          var titleNode = card ? card.querySelector('.list-item-desc-title,.list-item-title,[title]') : null;
+          if (titleNode) txt = normTitle(titleNode.innerText || titleNode.textContent || titleNode.getAttribute('title') || '');
+        }
+        if (txt === key && a.href) {
+          try { return new URL(a.href, location.origin).href.split('#')[0]; } catch (e) {}
+        }
+      }
+      return '';
     }
     function hasDuplicateAlbumInDom(title) {
       var key = normTitle(title);
@@ -2552,7 +2814,7 @@ class BrowserActivity : AppCompatActivity() {
           el.getAttribute('title') || '', el.getAttribute('data-action') || '',
           el.getAttribute('data-nav') || '', el.innerHTML || ''
         ].join(' ').toLowerCase();
-        if (/(bell|notif|notification|alert|menu|bars|hamburger|top-bar-menu)/i.test(hint)) return false;
+        if (/(bell|notif|notification|alert|menu|bars|hamburger|top-bar-menu|logo)/i.test(hint)) return false;
         return true;
       });
       candidates.sort(function(a, b) {
@@ -2735,35 +2997,69 @@ class BrowserActivity : AppCompatActivity() {
     }
 
     function findBrowseDeviceTrigger() {
-      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]') || document;
+      if (!isUploadModalActuallyOpen()) return null;
+      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]');
+      if (!uploadRoot || !isVis(uploadRoot)) uploadRoot = document;
       var explicit = Array.prototype.slice.call(uploadRoot.querySelectorAll(
         '[data-trigger="anywhere-upload-input"],[data-action="anywhere-upload-input"],a[data-trigger*="upload"],label[for="anywhere-upload-input"],.upload-box-heading a'
       )).find(function(el) {
-        return isVis(el);
+        return !isInsideTopBarOrLogo(el) && isVis(el);
       });
       if (explicit) return explicit;
       var items = Array.prototype.slice.call(uploadRoot.querySelectorAll('a,button,label,span,div,[role="button"]'));
       var exact = items.find(function(el) {
-        if (!isVis(el)) return false;
+        if (isInsideTopBarOrLogo(el) || !isVis(el)) return false;
         var rect = el.getBoundingClientRect();
         if (rect.height < 14 || rect.height > 140 || rect.width < 40) return false;
         var t = norm(el.innerText || el.textContent || '');
         return /^(استعرض\\s*من\\s*جهازك|browse\\s*from\\s*(your\\s*)?device|select\\s*the\\s*files|اختر\\s*الملفات)$/i.test(t);
       });
       if (exact) {
-        return (exact.closest && exact.closest('a,button,label,[role="button"]')) || exact;
+        var wrappedExact = (exact.closest && exact.closest('a,button,label,[role="button"]')) || exact;
+        if (!isInsideTopBarOrLogo(wrappedExact) && isVis(wrappedExact)) return wrappedExact;
       }
       var loose = items.find(function(el) {
-        if (!isVis(el)) return false;
+        if (isInsideTopBarOrLogo(el) || !isVis(el)) return false;
         var rect = el.getBoundingClientRect();
         if (rect.height < 14 || rect.height > 140 || rect.width < 40) return false;
         var t = norm(el.innerText || el.textContent || '');
         return /استعرض\\s*من\\s*جهازك|browse\\s*from\\s*(your\\s*)?device/i.test(t) && t.length <= 60;
       });
       if (loose) {
-        return (loose.closest && loose.closest('a,button,label,[role="button"]')) || loose;
+        var wrappedLoose = (loose.closest && loose.closest('a,button,label,[role="button"]')) || loose;
+        if (!isInsideTopBarOrLogo(wrappedLoose) && isVis(wrappedLoose)) return wrappedLoose;
       }
       return null;
+    }
+
+    function selectAlbumInUploadBoxOrNeedNavigation() {
+      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]') || document;
+      var targetId = extractAlbumId(targetAlbumUrl);
+      var curId = extractAlbumId(location.href);
+      if (targetId && curId && targetId === curId) return 'ok';
+      var albumSelect = uploadRoot.querySelector('select[name*="album"],select[id*="album"],select[name*="upload-album"]');
+      if (albumSelect) {
+        var opts = Array.prototype.slice.call(albumSelect.options || []);
+        var chosen = opts.find(function(o) {
+          var v = String(o.value || '').toLowerCase();
+          var t = normTitle(o.text || '');
+          if (targetId && v && v.indexOf(targetId) !== -1) return true;
+          return !!(normTitle(albumTitle) && t === normTitle(albumTitle));
+        });
+        if (chosen) {
+          albumSelect.value = chosen.value;
+          albumSelect.selectedIndex = chosen.index;
+          albumSelect.dispatchEvent(new Event('input', { bubbles: true }));
+          albumSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          try { if (window.jQuery) window.jQuery(albumSelect).trigger('change'); } catch (e) {}
+          return 'ok';
+        }
+      }
+      if (targetAlbumUrl && !curId) {
+        return 'navigate_album';
+      }
+      if (isAlbumPageUrl(location.href)) return 'ok';
+      return 'need_profile_album';
     }
 
     function runStep9BrowseDevice(attempt) {
@@ -2772,12 +3068,27 @@ class BrowserActivity : AppCompatActivity() {
         window.__ofoqFreeimageAlbumFlowRunning = false;
         return;
       }
-      var browseTrigger = findBrowseDeviceTrigger();
-      if (!browseTrigger) {
-        if (attempt < 20) {
+      if (!isUploadModalActuallyOpen()) {
+        if (attempt < 14) {
           trackTimer(function() { runStep9BrowseDevice(attempt + 1); }, 350);
         } else {
-          failOnce('failed', 'تم الضغط على «رفع»، لكن لم يظهر خيار «استعرض من جهازك».');
+          failOnce('failed', 'نافذة الرفع ليست مفتوحة وظاهرة على الشاشة؛ لن نضغط على «استعرض من جهازك».');
+        }
+        return;
+      }
+      var albumCheck = selectAlbumInUploadBoxOrNeedNavigation();
+      if (albumCheck === 'navigate_album' && targetAlbumUrl) {
+        sendStage('step_6_save', 'التأكد من التوجه إلى الألبوم الصح قبل اختيار الصور...');
+        window.__ofoqFreeimageAlbumFlowRunning = false;
+        location.href = targetAlbumUrl;
+        return;
+      }
+      var browseTrigger = findBrowseDeviceTrigger();
+      if (!browseTrigger) {
+        if (attempt < 18) {
+          trackTimer(function() { runStep9BrowseDevice(attempt + 1); }, 350);
+        } else {
+          failOnce('failed', 'لم يظهر زر «استعرض من جهازك» بشكل واضح وغير مغطى على الشاشة.');
         }
         return;
       }
@@ -2786,7 +3097,7 @@ class BrowserActivity : AppCompatActivity() {
           window.OfoqBridge.onFreeimagePrepareUploadMonitor();
         }
       } catch (e) {}
-      sendStage('step_9_browse_device', '9. النقر على «استعرض من جهازك» لاختيار الصور المحددة...');
+      sendStage('step_9_browse_device', '9. النقر على «استعرض من جهازك» لاختيار الصور المحددة للألبوم الصح...');
       trackTimer(function() {
         if (isAborted()) return;
         tapEl(browseTrigger, 'استعرض من جهازك', function() {
@@ -2813,7 +3124,7 @@ class BrowserActivity : AppCompatActivity() {
 
     function runStep8ClickUploadInMenu(attempt) {
       if (isAborted()) return;
-      if (findBrowseDeviceTrigger()) {
+      if (isUploadModalActuallyOpen() && findBrowseDeviceTrigger()) {
         runStep9BrowseDevice(0);
         return;
       }
@@ -2822,7 +3133,7 @@ class BrowserActivity : AppCompatActivity() {
         if (attempt < 14) {
           trackTimer(function() { runStep8ClickUploadInMenu(attempt + 1); }, 350);
         } else {
-          failOnce('failed', 'تم فتح القائمة ☰، لكن لم نعثر على زر «رفع».');
+          failOnce('failed', 'تم فتح القائمة ☰، لكن لم نعثر على زر «رفع» ظاهر أمام المستخدم.');
         }
         return;
       }
@@ -2830,7 +3141,7 @@ class BrowserActivity : AppCompatActivity() {
       tapEl(uploadItem, 'رفع', function() {
         var waitUploadBox = 0;
         trackInterval(function(id) {
-          if (findBrowseDeviceTrigger()) {
+          if (isUploadModalActuallyOpen() && findBrowseDeviceTrigger()) {
             clearInterval(id);
             runStep9BrowseDevice(0);
             return;
@@ -2850,7 +3161,7 @@ class BrowserActivity : AppCompatActivity() {
 
     function runStep7OnAlbumPage(attempt) {
       if (isAborted()) return;
-      if (findBrowseDeviceTrigger()) {
+      if (isUploadModalActuallyOpen() && findBrowseDeviceTrigger()) {
         runStep9BrowseDevice(0);
         return;
       }
@@ -2865,11 +3176,11 @@ class BrowserActivity : AppCompatActivity() {
         if (attempt < 14) {
           trackTimer(function() { runStep7OnAlbumPage(attempt + 1); }, 350);
         } else {
-          failOnce('failed', 'تم فتح صفحة الألبوم، لكن لم نعثر على زر القائمة ☰.');
+          failOnce('failed', 'لم نعثر على زر القائمة ☰ ظاهرًا أعلى يسار الصفحة.');
         }
         return;
       }
-      sendStage('step_7_menu', '7. فتحت صفحة الألبوم؛ جاري الضغط على القائمة ☰...');
+      sendStage('step_7_menu', '7. جاري الضغط على القائمة ☰ ثم «رفع»...');
       tapEl(menuBtn, 'القائمة ☰', function() {
         trackTimer(function() {
           if (isAborted()) return;
@@ -2921,20 +3232,17 @@ class BrowserActivity : AppCompatActivity() {
         return;
       }
 
-      // Step 2: Album title
       sendStage('step_2_title', '2. كتابة عنوان الألبوم: ' + albumTitle);
       tapEl(titleInput, 'اسم الألبوم', function() {
         if (isAborted()) return;
         try { titleInput.focus(); } catch (e) {}
         setNativeVal(titleInput, albumTitle);
 
-        // Step 3: Album description (comma-separated English tags)
         trackTimer(function() {
           var descField = modal.querySelector(
             'textarea[name="form-album-description"],textarea[name*="description"],textarea'
           );
           var continuePrivacy = function() {
-            // Step 4 & 5: Album privacy -> Private (just me)
             trackTimer(function() {
               var privacySelect = modal.querySelector(
                 'select[name="form-album-privacy"],select[name*="privacy"],select'
@@ -2960,7 +3268,6 @@ class BrowserActivity : AppCompatActivity() {
                     cursorTo(privacySelect, 'اختيار · خاص (أنا فقط)', true);
                   }
                 }
-                // Step 6: Save changes
                 trackTimer(function() {
                   var saveBtn = Array.prototype.slice.call(
                     modal.querySelectorAll('button,input[type="submit"],[role="button"]')
@@ -2974,13 +3281,19 @@ class BrowserActivity : AppCompatActivity() {
                     failOnce('failed', 'لم نعثر على زر حفظ التغييرات داخل نافذة الألبوم.');
                     return;
                   }
-                  sendStage('step_6_save', '6. حفظ التغييرات وفتح صفحة الألبوم...');
+                  sendStage('step_6_save', '6. حفظ التغييرات وإنشاء الألبوم...');
                   tapEl(saveBtn, 'حفظ التغييرات', function() {
                     var waitStarted = Date.now();
                     trackInterval(function(watcherId) {
                       if (isAlbumPageUrl()) {
                         clearInterval(watcherId);
-                        trackTimer(function() { runStep7OnAlbumPage(0); }, 450);
+                        notifyAlbumDiscovered(location.href.split('#')[0]);
+                        if (moveToAlbumMode) {
+                          // Newly created album page is empty; go back to profile (S -> My Profile) to move uploaded images into it
+                          trackTimer(function() { runBackToProfileFlow(0); }, 500);
+                        } else {
+                          trackTimer(function() { runStep7OnAlbumPage(0); }, 450);
+                        }
                       } else if (Date.now() - waitStarted > 18000) {
                         clearInterval(watcherId);
                         failOnce('failed', 'انتهت مهلة انتظار فتح صفحة الألبوم بعد حفظ التغييرات.');
@@ -3012,6 +3325,209 @@ class BrowserActivity : AppCompatActivity() {
       });
     }
 
+    function collectUploadedTokens() {
+      var tokens = [];
+      unlinkedUploadedUrls.forEach(function(u) {
+        try {
+          var s = String(u || '');
+          var m = s.match(/\\/i\\/([a-zA-Z0-9_-]+)/i) || s.match(/\\/([a-zA-Z0-9_-]+)\\.(?:jpe?g|png|webp|gif)/i);
+          if (m && m[1]) {
+            var tok = m[1].replace(/\\.(md|th)$/i, '').toLowerCase();
+            if (tok && tokens.indexOf(tok) === -1) tokens.push(tok);
+          }
+        } catch (e) {}
+      });
+      return tokens;
+    }
+
+    function collectAlbumImageLinksFromDom() {
+      var out = [];
+      var cards = Array.prototype.slice.call(document.querySelectorAll('.list-item a[href*="/i/"],.list-item img[src],a[href*="/i/"],img[src*="iili.io"]'));
+      cards.forEach(function(node) {
+        var u = node.href || node.getAttribute('src') || '';
+        if (u && /freeimage\\.host\\/i\\/|iili\\.io\\//i.test(u) && out.indexOf(u) === -1) out.push(u);
+      });
+      return out;
+    }
+
+    function verifyUploadedImagesInsideAlbum(attempt) {
+      if (isAborted()) return;
+      var domLinks = collectAlbumImageLinksFromDom();
+      var tokens = collectUploadedTokens();
+      var matchedCount = tokens.length
+        ? domLinks.filter(function(link) {
+            var low = link.toLowerCase();
+            return tokens.some(function(t) { return low.indexOf(t) !== -1; });
+          }).length
+        : domLinks.length;
+      if (domLinks.length >= expectedUploadCount && (matchedCount > 0 || !tokens.length)) {
+        window.__ofoqFreeimageAlbumFlowRunning = false;
+        sendStage('move_5_verify', 'تم نقل الصور والتأكد من ظهورها داخل الألبوم بنجاح.');
+        try {
+          if (window.OfoqBridge && typeof window.OfoqBridge.onFreeimageUploadStatus === 'function') {
+            window.OfoqBridge.onFreeimageUploadStatus(JSON.stringify({
+              event: 'completed',
+              albumUrl: location.href.split('#')[0],
+              albumTitle: albumTitle,
+              expectedCount: expectedUploadCount,
+              imageUrls: unlinkedUploadedUrls,
+              albumImageUrls: domLinks,
+              albumImagesVerified: true,
+              percent: 100
+            }));
+          }
+        } catch (e) {}
+        return;
+      }
+      if (attempt < 14) {
+        trackTimer(function() { verifyUploadedImagesInsideAlbum(attempt + 1); }, 600);
+      } else {
+        failOnce('failed', 'لم نتمكن من تأكيد ظهور الصور المنقولة داخل الألبوم بعد النقل.');
+      }
+    }
+
+    function findActionsMenuBtn() {
+      var list = Array.prototype.slice.call(document.querySelectorAll('a,button,[role="button"],[data-action]'));
+      return list.find(function(el) {
+        if (!isVis(el)) return false;
+        var t = norm(el.innerText || el.textContent || el.getAttribute('aria-label') || '');
+        return /^(إجراءات|actions?|خيارات\\s*المحدد|selected\\s*actions?)$/i.test(t) ||
+          /إجراءات|actions/i.test(t) && t.length <= 28;
+      }) || null;
+    }
+
+    function findMoveToAlbumMenuItem() {
+      var list = Array.prototype.slice.call(document.querySelectorAll('a,button,li,[role="menuitem"],[data-action]'));
+      return list.find(function(el) {
+        if (!isVis(el)) return false;
+        var t = norm(el.innerText || el.textContent || '');
+        return /نقل\\s*(إلى|ل)\\s*ألبوم|أضف\\s*(إلى|ل)\\s*ألبوم|move\\s*to\\s*album|add\\s*to\\s*album/i.test(t);
+      }) || null;
+    }
+
+    function confirmMoveIntoTargetAlbum(attempt) {
+      if (isAborted()) return;
+      var modal = Array.prototype.slice.call(document.querySelectorAll('#modal-form,.modal-box,[role="dialog"],.chevereto-modal,form')).find(function(b) {
+        return isVis(b);
+      });
+      if (!modal) {
+        if (attempt < 16) {
+          trackTimer(function() { confirmMoveIntoTargetAlbum(attempt + 1); }, 350);
+        } else {
+          failOnce('failed', 'لم تفتح نافذة اختيار الألبوم لنقل الصور إليها.');
+        }
+        return;
+      }
+      var sel = modal.querySelector('select[name*="album"],select');
+      var targetId = extractAlbumId(targetAlbumUrl);
+      if (sel) {
+        var opts = Array.prototype.slice.call(sel.options || []);
+        var matchOpt = opts.find(function(o) {
+          var v = String(o.value || '').toLowerCase();
+          var t = normTitle(o.text || '');
+          if (targetId && v && v.indexOf(targetId) !== -1) return true;
+          return !!(normTitle(albumTitle) && t === normTitle(albumTitle));
+        });
+        if (matchOpt) {
+          sel.value = matchOpt.value;
+          sel.selectedIndex = matchOpt.index;
+          sel.dispatchEvent(new Event('input', { bubbles: true }));
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          try { if (window.jQuery) window.jQuery(sel).trigger('change'); } catch (e) {}
+        }
+      }
+      var confirmBtn = Array.prototype.slice.call(modal.querySelectorAll('button,input[type="submit"],[role="button"]')).find(function(b) {
+        if (!isVis(b) || b.disabled) return false;
+        var lbl = norm(b.innerText || b.textContent || b.value || '');
+        return /نقل|حفظ|تأكيد|إرسال|move|save|submit|confirm/i.test(lbl);
+      }) || modal.querySelector('button[type="submit"],input[type="submit"]');
+      if (!confirmBtn) {
+        failOnce('failed', 'لم نعثر على زر تأكيد نقل الصور داخل نافذة الألبوم.');
+        return;
+      }
+      sendStage('move_4_confirm', 'تأكيد نقل الصور المحددة إلى الألبوم...');
+      tapEl(confirmBtn, 'تأكيد النقل للألبوم', function() {
+        var checks = 0;
+        trackInterval(function(id) {
+          if (isAlbumPageUrl()) {
+            clearInterval(id);
+            trackTimer(function() { verifyUploadedImagesInsideAlbum(0); }, 550);
+            return;
+          }
+          checks++;
+          if (checks >= 12) {
+            clearInterval(id);
+            if (targetAlbumUrl) {
+              location.href = targetAlbumUrl;
+            } else {
+              failOnce('failed', 'تم إرسال أمر النقل، لكن تعذر فتح الألبوم للتحقق من الصور.');
+            }
+          }
+        }, 500);
+      });
+    }
+
+    function runSelectAndMoveUnlinkedImagesOnProfile(attempt) {
+      if (isAborted()) return;
+      var tokens = collectUploadedTokens();
+      var cards = Array.prototype.slice.call(document.querySelectorAll('.list-item,[data-type="image"]')).filter(function(c) {
+        var tp = (c.getAttribute('data-type') || '').toLowerCase();
+        if (tp && tp !== 'image') return false;
+        return !!c.querySelector('a[href*="/i/"],img');
+      });
+      var matchedCards = tokens.length ? cards.filter(function(card) {
+        var html = (card.innerHTML || '').toLowerCase();
+        var dataId = (card.getAttribute('data-id') || '').toLowerCase();
+        return tokens.some(function(t) { return dataId === t || html.indexOf(t) !== -1; });
+      }) : cards.slice(0, expectedUploadCount);
+      if (!matchedCards.length && cards.length) {
+        matchedCards = cards.slice(0, expectedUploadCount);
+      }
+      if (!matchedCards.length) {
+        if (attempt < 10) {
+          trackTimer(function() { runSelectAndMoveUnlinkedImagesOnProfile(attempt + 1); }, 500);
+        } else {
+          failOnce('failed', 'لم نعثر على الصور المرفوعة في صفحة «ملفي الشخصي» لنقلها إلى الألبوم.');
+        }
+        return;
+      }
+      sendStage('move_1_select_images', 'الحالة 1: تحديد الصور المرفوعة لنقلها داخل الألبوم...');
+      var idx = 0;
+      function selectNextCard() {
+        if (isAborted()) return;
+        if (idx >= matchedCards.length) {
+          var actionsBtn = findActionsMenuBtn();
+          if (!actionsBtn) {
+            failOnce('failed', 'تم تحديد الصور، لكن لم يظهر زر «إجراءات» لنقلها إلى الألبوم.');
+            return;
+          }
+          sendStage('move_2_actions', 'الحالة 1: الضغط على «إجراءات»...');
+          tapEl(actionsBtn, 'إجراءات', function() {
+            var moveItem = findMoveToAlbumMenuItem();
+            if (!moveItem) {
+              trackTimer(function() {
+                var retryMove = findMoveToAlbumMenuItem();
+                if (!retryMove) {
+                  failOnce('failed', 'لم يظهر خيار «نقل إلى ألبوم» داخل قائمة الإجراءات.');
+                  return;
+                }
+                sendStage('move_3_move_album', 'الحالة 1: اختيار «نقل إلى ألبوم»...');
+                tapEl(retryMove, 'نقل إلى ألبوم', function() { confirmMoveIntoTargetAlbum(0); });
+              }, 450);
+              return;
+            }
+            sendStage('move_3_move_album', 'الحالة 1: اختيار «نقل إلى ألبوم»...');
+            tapEl(moveItem, 'نقل إلى ألبوم', function() { confirmMoveIntoTargetAlbum(0); });
+          });
+          return;
+        }
+        var card = matchedCards[idx++];
+        var selBtn = card.querySelector('.list-item-select,[data-action="select"],input[type="checkbox"],[class*="select"]') || card;
+        tapEl(selBtn, 'تحديد الصورة المرفوعة (' + idx + '/' + matchedCards.length + ')', selectNextCard);
+      }
+      selectNextCard();
+    }
+
     function startCreateAlbumOnProfileHome(createBtn) {
       if (isAborted()) return;
       try {
@@ -3019,6 +3535,21 @@ class BrowserActivity : AppCompatActivity() {
           window.OfoqBridge.onFreeimageProfileDiscovered(location.href.split('#')[0]);
         }
       } catch (e) {}
+      var existingDomUrl = findExistingAlbumUrlInDom(albumTitle);
+      if (existingDomUrl) {
+        notifyAlbumDiscovered(existingDomUrl);
+        if (moveToAlbumMode) {
+          runSelectAndMoveUnlinkedImagesOnProfile(0);
+        } else {
+          sendStage('step_6_save', 'الألبوم «' + albumTitle + '» جاهز مسبقاً؛ استخدامه لرفع الصور...');
+          location.href = existingDomUrl;
+        }
+        return;
+      }
+      if (!createAlbumFirst && albumSubmitted && !moveToAlbumMode && targetAlbumUrl) {
+        location.href = targetAlbumUrl;
+        return;
+      }
       if (hasDuplicateAlbumInDom(albumTitle)) {
         failOnce('duplicate_album', 'الألبوم «' + albumTitle + '» موجود بالفعل في صفحتك الرئيسية. لن ننشئ ألبومًا بنفس الاسم مرتين.');
         return;
@@ -3037,14 +3568,12 @@ class BrowserActivity : AppCompatActivity() {
       if (isAborted()) return;
       try { window.scrollTo(0, 0); } catch (e) {}
 
-      // Step 3: Confirm profile home page with "إنشاء ألبوم جديد"
       var homeCreateBtn = findCreateAlbumBtn();
       if (homeCreateBtn) {
         startCreateAlbumOnProfileHome(homeCreateBtn);
         return;
       }
 
-      // Step 2: Click "ملفي الشخصي" inside open account menu
       var myProfileItem = findMyProfileMenuItem();
       if (myProfileItem) {
         try {
@@ -3053,9 +3582,8 @@ class BrowserActivity : AppCompatActivity() {
             window.OfoqBridge.onFreeimageProfileDiscovered(new URL(anchor.href, location.origin).href.split('#')[0]);
           }
         } catch (e) {}
-        sendStage('back_2_my_profile', 'العودة للصفحة الرئيسية (2/3): الضغط على «ملفي الشخصي»...');
+        sendStage('back_2_my_profile', 'الانتقال عبر «ملفي الشخصي»...');
         tapEl(myProfileItem, 'ملفي الشخصي', function() {
-          // Wait briefly in case navigation happens via JS or full reload (handled by onPageFinished)
           var waitProfile = 0;
           trackInterval(function(id) {
             var btnNow = findCreateAlbumBtn();
@@ -3074,10 +3602,9 @@ class BrowserActivity : AppCompatActivity() {
         return;
       }
 
-      // Step 1: Click top-right account icon (S)
       var accountBtn = findAccountBadgeBtn();
       if (accountBtn) {
-        sendStage('back_1_account_icon', 'العودة للصفحة الرئيسية (1/3): الضغط على أيقونة الحساب أعلى الصفحة...');
+        sendStage('back_1_account_icon', 'الحالة 1: الضغط على أيقونة الحساب (S) أعلى الصفحة...');
         tapEl(accountBtn, 'أيقونة الحساب (S)', function() {
           var waitMenu = 0;
           trackInterval(function(id) {
@@ -3099,7 +3626,7 @@ class BrowserActivity : AppCompatActivity() {
               if (attempt < 2) {
                 runBackToProfileFlow(attempt + 1);
               } else {
-                failOnce('failed', 'تم الضغط على أيقونة الحساب، لكن لم تظهر قائمة «ملفي الشخصي».');
+                failOnce('failed', 'تم الضغط على أيقونة الحساب (S)، لكن لم تظهر قائمة «ملفي الشخصي».');
               }
             }
           }, 320);
@@ -3116,19 +3643,52 @@ class BrowserActivity : AppCompatActivity() {
       if (attempt < 6) {
         trackTimer(function() { runBackToProfileFlow(attempt + 1); }, 500);
       } else {
-        failOnce('failed', 'تعذر العثور على أيقونة الحساب أو زر «إنشاء ألبوم جديد» على Freeimage.');
+        failOnce('failed', 'تعذر العثور على أيقونة الحساب (S) أو زر «إنشاء ألبوم جديد» على Freeimage.');
       }
     }
 
-    // Entry router
-    if (findBrowseDeviceTrigger()) {
-      runStep9BrowseDevice(0);
+    // Entry router — strictly separates Case 1 (uploaded without album), Case 2 (album ready, upload via ☰), and Create Album First
+    if (moveToAlbumMode) {
+      if (isAlbumPageUrl()) {
+        var albumIdCur = extractAlbumId(location.href);
+        var albumIdExp = extractAlbumId(targetAlbumUrl);
+        if (!albumIdExp || albumIdCur === albumIdExp) {
+          var alreadyDom = collectAlbumImageLinksFromDom();
+          if (alreadyDom.length >= expectedUploadCount) {
+            verifyUploadedImagesInsideAlbum(0);
+            return;
+          }
+        }
+      }
+      runBackToProfileFlow(0);
       return;
     }
 
     if (isAlbumPageUrl() && albumSubmitted) {
-      sendStage('step_7_menu', '7. فتحت صفحة الألبوم؛ جاري فتح القائمة ☰ ثم «رفع»...');
+      notifyAlbumDiscovered(location.href.split('#')[0]);
+      sendStage('step_7_menu', '7. فتحت صفحة الألبوم الصح؛ جاري فتح القائمة ☰ ثم «رفع»...');
       trackTimer(function() { runStep7OnAlbumPage(0); }, 450);
+      return;
+    }
+
+    if (!createAlbumFirst && albumSubmitted) {
+      if (isUploadModalActuallyOpen() && findBrowseDeviceTrigger()) {
+        runStep9BrowseDevice(0);
+        return;
+      }
+      if (menuAlreadyOpened) {
+        sendStage('step_8_upload_menu', '8. متابعة النقر على «رفع»...');
+        trackTimer(function() { runStep8ClickUploadInMenu(0); }, 400);
+        return;
+      }
+      if (targetAlbumUrl && !isAlbumPageUrl()) {
+        sendStage('step_6_save', 'الحالة 2: التوجه للألبوم الصح ثم الرفع عبر القائمة ☰...');
+        window.__ofoqFreeimageAlbumFlowRunning = false;
+        location.href = targetAlbumUrl;
+        return;
+      }
+      sendStage('step_7_menu', 'الحالة 2: فتح القائمة ☰ ثم «رفع» للألبوم الصح...');
+      trackTimer(function() { runStep7OnAlbumPage(0); }, 400);
       return;
     }
 
@@ -3144,7 +3704,6 @@ class BrowserActivity : AppCompatActivity() {
       return;
     }
 
-    // Inside an album (/a/...) before Step 6 submit, or any non-profile page -> Back Steps 1 -> 2 -> 3
     runBackToProfileFlow(0);
   } catch (err) {
     window.__ofoqFreeimageAlbumFlowRunning = false;
@@ -3601,15 +4160,20 @@ class BrowserActivity : AppCompatActivity() {
                     val localBatchReady = isPendingFreeimageLocalBatchReady()
                     if (AppSessionData.pendingFreeimageAutoUpload && localBatchReady) {
                         val expected = AppSessionData.pendingFreeimageExpectedCount.coerceAtLeast(1)
-                        val creatingOrNavigatingToUpload = AppSessionData.pendingFreeimageCreateAlbumFirst &&
+                        val bannerMsg = when {
+                            AppSessionData.pendingFreeimageMoveToAlbumMode ->
+                                "Ofoq Smart Brain: الصور مرفوعة بدون ألبوم — جاري الدخول عبر (S) ثم «ملفي الشخصي» لإنشاء الألبوم ونقلها إليه دون إعادة الرفع."
+                            AppSessionData.pendingFreeimageCreateAlbumFirst &&
+                                !AppSessionData.pendingFreeimageFilesDelivered &&
+                                !AppSessionData.pendingFreeimageUploadStarted ->
+                                "Ofoq Smart Brain: تم تأكيد مجلد الدفعة Downloads/\${AppSessionData.pendingFreeimageLocalFolderPath.substringAfter("Downloads/")} (\$expected صورة). جاري إنشاء الألبوم ثم الرفع..."
                             !AppSessionData.pendingFreeimageFilesDelivered &&
-                            !AppSessionData.pendingFreeimageUploadStarted
-                        val bannerMsg = if (creatingOrNavigatingToUpload) {
-                            "Ofoq Smart Brain: تم تأكيد مجلد الدفعة Downloads/\${AppSessionData.pendingFreeimageLocalFolderPath.substringAfter("Downloads/")} (\$expected صورة). جاري إنشاء الألبوم ثم الرفع..."
-                        } else {
-                            "Ofoq Smart Brain: تم تأكيد مجلد الدفعة Downloads/\${AppSessionData.pendingFreeimageLocalFolderPath.substringAfter("Downloads/")} وحفظ \$expected صورة داخله. نتابع الرفع والتحقق داخل الألبوم."
+                                !AppSessionData.pendingFreeimageUploadStarted ->
+                                "Ofoq Smart Brain: الألبوم جاهز — جاري فتح القائمة ☰ ثم «رفع» والتأكد من اختيار الألبوم الصح (\$expected صورة)."
+                            else ->
+                                "Ofoq Smart Brain: تم تأكيد مجلد الدفعة Downloads/\${AppSessionData.pendingFreeimageLocalFolderPath.substringAfter("Downloads/")} وحفظ \$expected صورة داخله. نتابع الرفع والتحقق داخل الألبوم."
                         }
-                        refreshImgbbBatchBar(if (creatingOrNavigatingToUpload) 0 else 0, if (creatingOrNavigatingToUpload) 10 else expected, bannerMsg, true)
+                        refreshImgbbBatchBar(0, 10, bannerMsg, true)
                     } else if (AppSessionData.pendingFreeimageAutoUpload) {
                         AppSessionData.resetPendingFreeimageUpload()
                         AppSessionData.aiAutoTaskRunning = false
@@ -3622,37 +4186,35 @@ class BrowserActivity : AppCompatActivity() {
                             true
                         )
                     }
-                    if (localBatchReady) {
+                    if (localBatchReady && !aiAutoStopRequested) {
                         val expectedFreeimageUrl = url.orEmpty()
                         webView.postDelayed({
-                            if (!isFinishing && webView.url == expectedFreeimageUrl &&
+                            if (!isFinishing && !aiAutoStopRequested && webView.url == expectedFreeimageUrl &&
                                 isPendingFreeimageLocalBatchReady()
                             ) {
                                 if (AppSessionData.pendingFreeimageAutoUpload &&
-                                    AppSessionData.pendingFreeimageCreateAlbumFirst &&
-                                    !AppSessionData.pendingFreeimageFilesDelivered &&
-                                    !AppSessionData.pendingFreeimageUploadStarted
+                                    !AppSessionData.pendingFreeimageUploadStarted &&
+                                    (AppSessionData.pendingFreeimageMoveToAlbumMode ||
+                                        !AppSessionData.pendingFreeimageFilesDelivered)
                                 ) {
                                     installFreeimageAutoCreateAlbumScript()
                                 } else {
-                                    installFreeimageUploadMonitorScript(
-                                        autoRequestPicker = !AppSessionData.pendingFreeimageCreateAlbumFirst &&
-                                            !AppSessionData.pendingFreeimageFilesDelivered
-                                    )
+                                    installFreeimageUploadMonitorScript(autoRequestPicker = false)
                                 }
                             }
                         }, 650L)
                     }
                     if (localBatchReady &&
-                        !AppSessionData.pendingFreeimageCreateAlbumFirst &&
-                        !AppSessionData.pendingFreeimageAlbumMenuOpened &&
+                        !AppSessionData.pendingFreeimageMoveToAlbumMode &&
+                        AppSessionData.pendingFreeimageAlbumMenuOpened &&
                         AppSessionData.pendingFreeimageBatchUris.isNotEmpty() &&
                         !AppSessionData.pendingFreeimageFilesDelivered
                     ) {
                         webView.postDelayed({
-                            if (!isFinishing && AppSessionData.pendingFreeimageAutoUpload &&
-                                !AppSessionData.pendingFreeimageCreateAlbumFirst &&
-                                !AppSessionData.pendingFreeimageAlbumMenuOpened &&
+                            if (!isFinishing && !aiAutoStopRequested &&
+                                AppSessionData.pendingFreeimageAutoUpload &&
+                                !AppSessionData.pendingFreeimageMoveToAlbumMode &&
+                                AppSessionData.pendingFreeimageAlbumMenuOpened &&
                                 AppSessionData.pendingFreeimageBatchUris.isNotEmpty() &&
                                 !AppSessionData.pendingFreeimageFilesDelivered
                             ) {
@@ -3871,10 +4433,14 @@ class BrowserActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        aiAutoStopRequested = false
+        pendingRepeatCycleRunnable?.let { autoTypeHandler.removeCallbacks(it) }
+        pendingRepeatCycleRunnable = null
         consumeAiAutoImgBBAlbumIntent(intent)
         val rawRequestedUrl = intent.getStringExtra(EXTRA_INITIAL_URL)?.takeIf { it.isNotBlank() }
         if (rawRequestedUrl != null && ::tabsState.isInitialized) {
-            val resolvedRequestedUrl = if (AppSessionData.pendingFreeimageCreateAlbumFirst &&
+            val resolvedRequestedUrl = if ((AppSessionData.pendingFreeimageCreateAlbumFirst ||
+                    AppSessionData.pendingFreeimageMoveToAlbumMode) &&
                 isFreeimageHost(rawRequestedUrl) &&
                 !isFreeimageProfilePath(rawRequestedUrl)
             ) {
@@ -4047,6 +4613,67 @@ class BrowserActivity : AppCompatActivity() {
       try { cb(!!tapped); } catch (e) {}
     }
   };
+  window.__ofoqDescribeElementPoint = function(el) {
+    if (!el || !el.getBoundingClientRect || !document.body || !document.body.contains(el)) {
+      return { visible: false, reason: 'العنصر المطلوب غير موجود في الصفحة الحالية.' };
+    }
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      var st = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+      if (st) {
+        if (st.display === 'none') {
+          return { visible: false, reason: 'العنصر المطلوب مخفي حالياً (display: none) ولا يمكن النقر عليه.' };
+        }
+        if (st.visibility === 'hidden' || st.visibility === 'collapse') {
+          return { visible: false, reason: 'العنصر المطلوب غير مرئي حالياً (visibility: hidden).' };
+        }
+        if (parseFloat(st.opacity || '1') <= 0.02) {
+          return { visible: false, reason: 'العنصر المطلوب شفاف بالكامل (opacity: 0) ولا يظهر على الشاشة.' };
+        }
+        if (cur !== el && (st.overflow === 'hidden' || st.overflowX === 'hidden' || st.overflowY === 'hidden')) {
+          var cr = cur.getBoundingClientRect();
+          if (cr.width < 4 || cr.height < 4) {
+            return { visible: false, reason: 'العنصر المطلوب داخل حاوية مغلقة أو مطوية ولا يظهر أمام المستخدم.' };
+          }
+        }
+      }
+      cur = cur.parentElement;
+    }
+    var r = el.getBoundingClientRect();
+    if (!r || r.width < 4 || r.height < 4) {
+      return { visible: false, reason: 'حجم العنصر المطلوب على الشاشة يساوي صفراً.' };
+    }
+    var vv = window.visualViewport;
+    var vLeft = vv ? (vv.offsetLeft || 0) : 0;
+    var vTop = vv ? (vv.offsetTop || 0) : 0;
+    var vw = Math.max(1, vv && vv.width ? vv.width : (window.innerWidth || 360));
+    var vh = Math.max(1, vv && vv.height ? vv.height : (window.innerHeight || 640));
+    if (r.right <= vLeft + 2 || r.left >= vLeft + vw - 2 || r.bottom <= vTop + 2 || r.top >= vTop + vh - 2) {
+      return { visible: false, offscreen: true, reason: 'العنصر المطلوب خارج نطاق الشاشة المرئية.' };
+    }
+    var visLeft = Math.max(vLeft + 1, r.left);
+    var visRight = Math.min(vLeft + vw - 1, r.right);
+    var visTop = Math.max(vTop + 1, r.top);
+    var visBottom = Math.min(vTop + vh - 1, r.bottom);
+    if (visRight - visLeft < 3 || visBottom - visTop < 3) {
+      return { visible: false, reason: 'المساحة الظاهرة من العنصر غير كافية لوصول رأس السهم فوقه.' };
+    }
+    var cx = visLeft + (visRight - visLeft) / 2;
+    var cy = visTop + (visBottom - visTop) / 2;
+    var topAtPoint = document.elementFromPoint ? document.elementFromPoint(cx, cy) : null;
+    if (topAtPoint) {
+      var isSelfOrChild = (topAtPoint === el) || el.contains(topAtPoint) || (topAtPoint.contains && topAtPoint.contains(el));
+      var isLabelForEl = !!(el.id && topAtPoint.closest && topAtPoint.closest('label[for="' + el.id + '"]'));
+      if (!isSelfOrChild && !isLabelForEl) {
+        var topLogo = topAtPoint.closest && topAtPoint.closest('#logo,.logo,.top-bar-logo,[class*="logo"]');
+        if (topLogo && !(el.closest && el.closest('#logo,.logo,.top-bar-logo'))) {
+          return { visible: false, reason: 'رأس السهم يقع فوق شعار الموقع (Logo) وليس فوق العنصر المطلوب — توقف لمنع الضغط الخاطئ.' };
+        }
+        return { visible: false, reason: 'العنصر المطلوب مغطى بعنصر آخر فوقه ولا يظهر مباشرة تحت رأس السهم.' };
+      }
+    }
+    return { visible: true, reason: '', cx: cx, cy: cy, rect: r };
+  };
   window.__ofoqElementNormPoint = function(el) {
     var vv = window.visualViewport;
     var vLeft = vv ? (vv.offsetLeft || 0) : 0;
@@ -4054,45 +4681,58 @@ class BrowserActivity : AppCompatActivity() {
     var vw = Math.max(1, vv && vv.width ? vv.width : (window.innerWidth || 360));
     var vh = Math.max(1, vv && vv.height ? vv.height : (window.innerHeight || 640));
     if (!el || !el.getBoundingClientRect) return { nx: 0.5, ny: 0.5, vw: vw, vh: vh, rect: null };
+    var desc = window.__ofoqDescribeElementPoint(el);
     var r = el.getBoundingClientRect();
-    var nx = Math.max(0.005, Math.min(0.995, ((r.left + r.width / 2) - vLeft) / vw));
-    var ny = Math.max(0.005, Math.min(0.995, ((r.top + r.height / 2) - vTop) / vh));
-    return { nx: nx, ny: ny, vw: vw, vh: vh, rect: r };
+    var targetX = desc && desc.visible ? desc.cx : (r.left + r.width / 2);
+    var targetY = desc && desc.visible ? desc.cy : (r.top + r.height / 2);
+    var nx = Math.max(0.005, Math.min(0.995, (targetX - vLeft) / vw));
+    var ny = Math.max(0.005, Math.min(0.995, (targetY - vTop) / vh));
+    return { nx: nx, ny: ny, vw: vw, vh: vh, rect: r, visible: !!(desc && desc.visible), reason: desc ? desc.reason : '' };
   };
   window.__ofoqCursorHoverElement = function(el, label) {
     if (!el || !window.OfoqBridge || typeof window.OfoqBridge.onAiCursorTarget !== 'function') return null;
     var pt = window.__ofoqElementNormPoint(el);
+    if (!pt.visible) return null;
     window.OfoqBridge.onAiCursorTarget(pt.nx, pt.ny, label || 'تحديد الهدف · AI Auto', false);
     return pt;
   };
   window.__ofoqCursorTapElement = function(el, label, doneCb, opts) {
-    if (!el || !el.getBoundingClientRect) {
-      if (typeof doneCb === 'function') doneCb(false);
+    if (!el || !el.getBoundingClientRect || !document.body || !document.body.contains(el)) {
+      var missingReason = 'العنصر المطلوب غير موجود في الصفحة: ' + (label || '');
+      try { if (window.OfoqBridge && window.OfoqBridge.onAiCursorBlockedReason) window.OfoqBridge.onAiCursorBlockedReason(label || '', missingReason); } catch (e) {}
+      if (typeof doneCb === 'function') doneCb(false, missingReason);
       return;
     }
     opts = opts || {};
-    var pt0 = window.__ofoqElementNormPoint(el);
-    var scrolled = false;
-    if (pt0.rect) {
-      var vv = window.visualViewport;
-      var vTop = vv ? (vv.offsetTop || 0) : 0;
-      var vLeft = vv ? (vv.offsetLeft || 0) : 0;
-      var relTop = pt0.rect.top - vTop;
-      var relBottom = pt0.rect.bottom - vTop;
-      var relLeft = pt0.rect.left - vLeft;
-      var relRight = pt0.rect.right - vLeft;
-      if (relTop < pt0.vh * 0.08 || relBottom > pt0.vh * 0.90 || relLeft < 2 || relRight > pt0.vw - 2) {
-        try {
-          el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
-          scrolled = true;
-        } catch (e) {}
-      }
+    var initialDesc = window.__ofoqDescribeElementPoint(el);
+    if (!initialDesc.visible && !initialDesc.offscreen) {
+      var hiddenReason = initialDesc.reason || ('العنصر غير ظاهر: ' + (label || ''));
+      try { if (window.OfoqBridge && window.OfoqBridge.onAiCursorBlockedReason) window.OfoqBridge.onAiCursorBlockedReason(label || '', hiddenReason); } catch (e) {}
+      if (typeof doneCb === 'function') doneCb(false, hiddenReason);
+      return;
     }
-    var settleMs = scrolled ? 90 : 25;
+    var r0 = el.getBoundingClientRect();
+    var vv0 = window.visualViewport;
+    var vTop0 = vv0 ? (vv0.offsetTop || 0) : 0;
+    var vLeft0 = vv0 ? (vv0.offsetLeft || 0) : 0;
+    var vw0 = Math.max(1, vv0 && vv0.width ? vv0.width : (window.innerWidth || 360));
+    var vh0 = Math.max(1, vv0 && vv0.height ? vv0.height : (window.innerHeight || 640));
+    var scrolled = false;
+    var relTop = r0.top - vTop0;
+    var relBottom = r0.bottom - vTop0;
+    var relLeft = r0.left - vLeft0;
+    var relRight = r0.right - vLeft0;
+    if (relTop < vh0 * 0.08 || relBottom > vh0 * 0.90 || relLeft < 2 || relRight > vw0 - 2) {
+      try {
+        el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
+        scrolled = true;
+      } catch (e) {}
+    }
+    var settleMs = scrolled ? 95 : 25;
     var lastRectKey = '';
     var startTap = function(tries) {
       if (!el || !document.body.contains(el)) {
-        if (typeof doneCb === 'function') doneCb(false);
+        if (typeof doneCb === 'function') doneCb(false, 'اختفى العنصر قبل إتمام النقر.');
         return;
       }
       var r = el.getBoundingClientRect();
@@ -4103,6 +4743,13 @@ class BrowserActivity : AppCompatActivity() {
         return;
       }
       lastRectKey = key;
+      var desc = window.__ofoqDescribeElementPoint(el);
+      if (!desc.visible) {
+        var blockedMsg = desc.reason || ('العنصر غير ظاهر فوق نقطة النقر: ' + (label || ''));
+        try { if (window.OfoqBridge && window.OfoqBridge.onAiCursorBlockedReason) window.OfoqBridge.onAiCursorBlockedReason(label || '', blockedMsg); } catch (e) {}
+        if (typeof doneCb === 'function') doneCb(false, blockedMsg);
+        return;
+      }
       var pt = window.__ofoqElementNormPoint(el);
       var hasNativeTap = !!(window.OfoqBridge && typeof window.OfoqBridge.onAiCursorTapWeb === 'function');
       if (!hasNativeTap) {
@@ -4125,7 +4772,7 @@ class BrowserActivity : AppCompatActivity() {
         clearTimeout(guardTimer);
         if (!tappedFromNative) {
           cleanup();
-          if (typeof doneCb === 'function') doneCb(false);
+          if (typeof doneCb === 'function') doneCb(false, 'لم يتم تأكيد وصول رأس السهم فوق العنصر.');
           return;
         }
         setTimeout(function() {
@@ -4142,7 +4789,7 @@ class BrowserActivity : AppCompatActivity() {
         cleanup();
         if (!finished) {
           finished = true;
-          if (typeof doneCb === 'function') doneCb(false);
+          if (typeof doneCb === 'function') doneCb(false, 'انتهت مهلة انتظار وصول الماوس الذكي إلى العنصر.');
         }
       }, 1600);
       try {
@@ -4151,7 +4798,7 @@ class BrowserActivity : AppCompatActivity() {
         delete window.__ofoqNativeCursorCallbacks[reqId];
         clearTimeout(guardTimer);
         cleanup();
-        if (typeof doneCb === 'function') doneCb(false);
+        if (typeof doneCb === 'function') doneCb(false, 'تعذر توجيه الماوس الذكي نحو العنصر.');
       }
     };
     setTimeout(function() { startTap(0); }, settleMs);
@@ -4587,6 +5234,9 @@ class BrowserActivity : AppCompatActivity() {
         reasonMessage: String? = null,
         keepTopBarError: Boolean = false
     ) {
+        aiAutoStopRequested = true
+        pendingRepeatCycleRunnable?.let { autoTypeHandler.removeCallbacks(it) }
+        pendingRepeatCycleRunnable = null
         if (disableAllModes) {
             AppSettingsStore.setAiAutoFolderEnabled(this, false)
             AppSettingsStore.setAiAutoImgbbEnabled(this, false)
@@ -4640,6 +5290,9 @@ class BrowserActivity : AppCompatActivity() {
             )
             return
         }
+        aiAutoStopRequested = false
+        pendingRepeatCycleRunnable?.let { autoTypeHandler.removeCallbacks(it) }
+        pendingRepeatCycleRunnable = null
         AppSettingsStore.setAiAutoCleanEnabled(this, true)
         refreshAiAutoUi()
         ensureBrowserAiCursorVisible("جاهز · AI Auto")
@@ -4777,6 +5430,9 @@ class BrowserActivity : AppCompatActivity() {
                 AppSessionData.pendingAiAutoCreateImgBBAlbum
             val next = !currentlyActive
             if (next) {
+                aiAutoStopRequested = false
+                pendingRepeatCycleRunnable?.let { autoTypeHandler.removeCallbacks(it) }
+                pendingRepeatCycleRunnable = null
                 AppSettingsStore.setAiAutoFolderEnabled(this, true)
                 AppSettingsStore.setAiAutoImgbbEnabled(this, true)
                 AppSettingsStore.setAiAutoMode(this, "create_folder")

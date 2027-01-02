@@ -111,6 +111,11 @@ object AppSessionData {
     var pendingFreeimageAlbumSubmitted: Boolean = false
     var pendingFreeimageAlbumCreatedUrl: String = ""
     var pendingFreeimageAlbumMenuOpened: Boolean = false
+    var pendingFreeimageSourceUrls: List<String> = emptyList()
+    var pendingFreeimageSourcePageUrl: String = ""
+    var pendingFreeimageUnlinkedUploadedUrls: List<String> = emptyList()
+    var pendingFreeimageMoveToAlbumMode: Boolean = false
+    var pendingFreeimageExistingAlbumUrl: String = ""
     val createdFreeimageAlbumTitlesSession: MutableSet<String> = mutableSetOf()
 
     var browserAiAutoActive: Boolean = false
@@ -167,6 +172,11 @@ object AppSessionData {
         pendingFreeimageAlbumSubmitted = false
         pendingFreeimageAlbumCreatedUrl = ""
         pendingFreeimageAlbumMenuOpened = false
+        pendingFreeimageSourceUrls = emptyList()
+        pendingFreeimageSourcePageUrl = ""
+        pendingFreeimageUnlinkedUploadedUrls = emptyList()
+        pendingFreeimageMoveToAlbumMode = false
+        pendingFreeimageExistingAlbumUrl = ""
     }
 
     fun resetPendingAiAutoImgBBFlow() {
@@ -258,6 +268,7 @@ object AppSettingsStore {
     private const val KEY_FREEIMAGE_PROFILE_URL = "freeimage_profile_url"
     private const val KEY_AI_TAGS_API_URL = "ai_tags_api_url"
     private const val KEY_KEYBOARD_TYPING_ENABLED = "keyboard_typing_enabled"
+    private const val KEY_REPEAT_DOWNLOAD_ENABLED = "repeat_download_enabled"
     private const val KEY_GAL_HIDE_ADS = "gallery_hide_ads"
     private const val KEY_GAL_DEDUPE = "gallery_remove_duplicates"
     private const val KEY_GAL_DEDUPE_MODE = "gallery_duplicate_quality"
@@ -541,6 +552,15 @@ object AppSettingsStore {
     fun setKeyboardTypingEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putBoolean(KEY_KEYBOARD_TYPING_ENABLED, enabled).apply()
+    }
+
+    fun isRepeatDownloadEnabled(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_REPEAT_DOWNLOAD_ENABLED, false)
+
+    fun setRepeatDownloadEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_REPEAT_DOWNLOAD_ENABLED, enabled).apply()
     }
 
     data class GalleryPrefs(
@@ -1421,16 +1441,45 @@ data class FreeimageUploadRecord(
     val imageUrls: List<String>,
     val failedFileNames: List<String> = emptyList(),
     val status: String = "unverified",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val sourceUrls: List<String> = emptyList()
 )
 
 object FreeimageUploadStore {
     private const val PREFS = "ofoq_freeimage_uploads"
     private const val KEY_RECORDS = "records_v1"
     private const val KEY_CREATED_TITLES = "created_album_titles_v1"
+    private const val KEY_ALBUM_URLS = "created_album_urls_v1"
+    private const val KEY_UPLOADED_SOURCE_URLS = "uploaded_source_urls_v1"
 
     fun normalizeTitleKey(rawTitle: String): String =
         rawTitle.trim().replace(Regex("\\\\s+"), " ").lowercase(Locale.ROOT)
+
+    fun normalizeSourceUrlKey(rawUrl: String): String {
+        val clean = rawUrl.trim()
+        if (clean.isEmpty()) return ""
+        return try {
+            val parsed = URL(clean)
+            val scheme = parsed.protocol.lowercase(Locale.US)
+            val host = parsed.host.lowercase(Locale.US)
+            val path = parsed.path.trim()
+            if (scheme.isNotEmpty() && host.isNotEmpty()) "\$scheme://\$host\$path" else clean
+        } catch (_: Exception) {
+            clean.substringBefore('#').substringBefore('?').trim()
+        }
+    }
+
+    private fun isValidFreeimageAlbumUrl(rawUrl: String): Boolean {
+        return try {
+            val u = Uri.parse(rawUrl.trim())
+            val h = u.host?.lowercase(Locale.ROOT).orEmpty()
+            (h == "freeimage.host" || h.endsWith(".freeimage.host")) &&
+                u.path.orEmpty().startsWith("/a/") &&
+                u.path.orEmpty().trim('/').substringAfterLast('/').isNotBlank()
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     fun hasCreatedAlbumTitle(context: Context, rawTitle: String): Boolean {
         val key = normalizeTitleKey(rawTitle)
@@ -1442,14 +1491,95 @@ object FreeimageUploadStore {
         return getAll(context).any { normalizeTitleKey(it.albumTitle) == key }
     }
 
+    fun getCreatedAlbumUrl(context: Context, rawTitle: String): String {
+        val key = normalizeTitleKey(rawTitle)
+        if (key.isBlank()) return ""
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        try {
+            val map = JSONObject(prefs.getString(KEY_ALBUM_URLS, "{}") ?: "{}")
+            val direct = map.optString(key).trim()
+            if (isValidFreeimageAlbumUrl(direct)) return direct
+        } catch (_: Exception) {
+        }
+        val fromRecord = getAll(context).firstOrNull {
+            normalizeTitleKey(it.albumTitle) == key && isValidFreeimageAlbumUrl(it.albumUrl)
+        }?.albumUrl.orEmpty()
+        return fromRecord
+    }
+
     fun recordCreatedAlbumTitle(context: Context, rawTitle: String) {
+        recordCreatedAlbum(context, rawTitle, "")
+    }
+
+    fun recordCreatedAlbum(context: Context, rawTitle: String, albumUrl: String = "") {
         val key = normalizeTitleKey(rawTitle)
         if (key.isBlank()) return
         AppSessionData.recordCreatedFreeimageAlbumTitleInSession(rawTitle)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val updated = (prefs.getStringSet(KEY_CREATED_TITLES, emptySet()) ?: emptySet()).toMutableSet()
         updated.add(key)
-        prefs.edit().putStringSet(KEY_CREATED_TITLES, updated).apply()
+        val editor = prefs.edit().putStringSet(KEY_CREATED_TITLES, updated)
+        val cleanUrl = albumUrl.trim()
+        if (isValidFreeimageAlbumUrl(cleanUrl)) {
+            val map = try {
+                JSONObject(prefs.getString(KEY_ALBUM_URLS, "{}") ?: "{}")
+            } catch (_: Exception) {
+                JSONObject()
+            }
+            map.put(key, cleanUrl)
+            editor.putString(KEY_ALBUM_URLS, map.toString())
+        }
+        editor.apply()
+    }
+
+    fun recordUploadedSourceUrls(context: Context, urls: List<String>) {
+        if (urls.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val current = (prefs.getStringSet(KEY_UPLOADED_SOURCE_URLS, emptySet()) ?: emptySet()).toMutableSet()
+        var added = false
+        for (url in urls) {
+            val key = normalizeSourceUrlKey(url)
+            if (key.isNotEmpty() && current.add(key)) {
+                added = true
+            }
+        }
+        if (added) {
+            val trimmed = if (current.size > 1500) current.toList().takeLast(1500).toSet() else current
+            prefs.edit().putStringSet(KEY_UPLOADED_SOURCE_URLS, trimmed).apply()
+        }
+    }
+
+    fun isSourceImageUploaded(context: Context, rawUrl: String): Boolean {
+        val key = normalizeSourceUrlKey(rawUrl)
+        if (key.isEmpty()) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val stored = prefs.getStringSet(KEY_UPLOADED_SOURCE_URLS, emptySet()) ?: emptySet()
+        if (stored.contains(key)) return true
+        return getAll(context).any { rec ->
+            rec.status == "verified" && (
+                rec.sourceUrls.any { normalizeSourceUrlKey(it) == key } ||
+                    rec.imageUrls.any { normalizeSourceUrlKey(it) == key }
+                )
+        }
+    }
+
+    fun filterTargetsRespectingRepeat(context: Context, urls: List<String>): Pair<List<String>, Int> {
+        if (AppSettingsStore.isRepeatDownloadEnabled(context)) {
+            return Pair(urls, 0)
+        }
+        val fresh = mutableListOf<String>()
+        var skipped = 0
+        val seen = HashSet<String>()
+        for (url in urls) {
+            val key = normalizeSourceUrlKey(url)
+            if (key.isEmpty() || !seen.add(key)) continue
+            if (isSourceImageUploaded(context, url)) {
+                skipped++
+            } else {
+                fresh.add(url)
+            }
+        }
+        return Pair(fresh, skipped)
     }
 
     private fun isAllowedUrl(raw: String): Boolean {
@@ -1485,6 +1615,12 @@ object FreeimageUploadStore {
                     val name = failedArray.optString(j).trim()
                     if (name.isNotBlank()) failedNames.add(name)
                 }
+                val sources = mutableListOf<String>()
+                val srcArray = obj.optJSONArray("sourceUrls") ?: JSONArray()
+                for (j in 0 until srcArray.length()) {
+                    val s = srcArray.optString(j).trim()
+                    if (s.isNotBlank() && !sources.contains(s)) sources.add(s)
+                }
                 val albumUrl = obj.optString("albumUrl").trim().takeIf { isAllowedUrl(it) }.orEmpty()
                 out.add(
                     FreeimageUploadRecord(
@@ -1497,7 +1633,8 @@ object FreeimageUploadStore {
                         imageUrls = links,
                         failedFileNames = failedNames,
                         status = obj.optString("status", "unverified").ifBlank { "unverified" },
-                        createdAt = obj.optLong("createdAt", System.currentTimeMillis())
+                        createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                        sourceUrls = sources
                     )
                 )
             }
@@ -1510,6 +1647,7 @@ object FreeimageUploadStore {
         val current = getAll(context).filterNot { it.id == record.id }.toMutableList()
         val safeLinks = record.imageUrls.filter { isAllowedUrl(it) }.distinct().take(100)
         val safeAlbumUrl = record.albumUrl.takeIf { isAllowedUrl(it) }.orEmpty()
+        val safeSources = record.sourceUrls.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(100)
         current.add(
             0,
             record.copy(
@@ -1519,7 +1657,8 @@ object FreeimageUploadStore {
                 failedFileNames = record.failedFileNames.map { it.trim() }.filter { it.isNotBlank() }.distinct().take(100),
                 expectedCount = record.expectedCount.coerceAtLeast(0),
                 uploadedCount = safeLinks.size,
-                unconfirmedCount = record.unconfirmedCount.coerceAtLeast(0)
+                unconfirmedCount = record.unconfirmedCount.coerceAtLeast(0),
+                sourceUrls = safeSources
             )
         )
         val arr = JSONArray()
@@ -1535,10 +1674,17 @@ object FreeimageUploadStore {
                 put("failedFileNames", JSONArray(item.failedFileNames))
                 put("status", item.status)
                 put("createdAt", item.createdAt)
+                put("sourceUrls", JSONArray(item.sourceUrls))
             })
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_RECORDS, arr.toString()).apply()
+        if (record.albumTitle.isNotBlank() && safeAlbumUrl.isNotBlank()) {
+            recordCreatedAlbum(context, record.albumTitle, safeAlbumUrl)
+        }
+        if (record.status == "verified" && safeSources.isNotEmpty()) {
+            recordUploadedSourceUrls(context, safeSources)
+        }
     }
 
     fun clear(context: Context) {
@@ -1547,6 +1693,8 @@ object FreeimageUploadStore {
             .edit()
             .remove(KEY_RECORDS)
             .remove(KEY_CREATED_TITLES)
+            .remove(KEY_ALBUM_URLS)
+            .remove(KEY_UPLOADED_SOURCE_URLS)
             .apply()
     }
 }

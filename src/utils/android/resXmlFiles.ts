@@ -3531,6 +3531,55 @@ export const ANDROID_XML_RESOURCE_FILES: AndroidSourceFile[] = [
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Repeat Download / Cycle Automation -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_dark_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="التحميل المتكرر ودورات AI Auto"
+                    android:textColor="#F4F4F5"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="مفعّل: يبدأ الدورة التالية تلقائيًا بعد انتهاء الدورة، ويسمح برفع نفس الصورة أكثر من مرة. متوقف: ينفّذ دورة واحدة ويقف، ويتخطى الصور المرفوعة مسبقًا. في الحالتين لا يُنشأ ألبوم بنفس الاسم مرتين."
+                    android:textColor="#A1A1AA"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="4dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="تفعيل / إيقاف التحميل المتكرر"
+                        android:textColor="#E4E4E7"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/swRepeatDownload"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
