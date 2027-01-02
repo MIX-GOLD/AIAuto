@@ -427,7 +427,7 @@ class BrowserActivity : AppCompatActivity() {
                 if (aiAutoStopRequested || !isBrowserAiAutoActiveForCursor()) {
                     if (safeId.isNotBlank()) {
                         webView.evaluateJavascript(
-                            "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', false);",
+                            "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', false, 'تم إيقاف الماوس الذكي.');",
                             null
                         )
                     }
@@ -436,11 +436,12 @@ class BrowserActivity : AppCompatActivity() {
                 }
                 val safeNx = nx.coerceIn(0.005f, 0.995f)
                 val safeNy = ny.coerceIn(0.005f, 0.995f)
+                val safeLabel = label.ifBlank { "نقر · AI Auto" }
                 val expectedTip = webNormalizedToRootPoint(safeNx, safeNy)
                 moveBrowserAiCursorTo(
                     safeNx,
                     safeNy,
-                    label.ifBlank { "نقر · AI Auto" },
+                    safeLabel,
                     clicking = true,
                     onArrived = {
                         if (isFinishing || isDestroyed || !::webView.isInitialized) return@moveBrowserAiCursorTo
@@ -450,12 +451,46 @@ class BrowserActivity : AppCompatActivity() {
                                 (currentBrowserCursorTipX - expectedTip.first).toDouble(),
                                 (currentBrowserCursorTipY - expectedTip.second).toDouble()
                             ) <= 6.0
-                        val tapped = if (tipAligned) dispatchWebViewTapAtNormalized(safeNx, safeNy) else false
-                        if (safeId.isNotBlank()) {
-                            webView.evaluateJavascript(
-                                "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', " + (if (tapped) "true" else "false") + ");",
-                                null
-                            )
+                        if (!tipAligned) {
+                            if (safeId.isNotBlank()) {
+                                webView.evaluateJavascript(
+                                    "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', false, 'لم يصل رأس السهم إلى موضع العنصر.');",
+                                    null
+                                )
+                            }
+                            return@moveBrowserAiCursorTo
+                        }
+                        if (safeId.isBlank()) {
+                            dispatchWebViewTapAtNormalized(safeNx, safeNy)
+                            return@moveBrowserAiCursorTo
+                        }
+                        webView.evaluateJavascript(
+                            "(function(){return window.__ofoqConfirmArrowTipTarget ? window.__ofoqConfirmArrowTipTarget('\$safeId', \$safeNx, \$safeNy) : 'OK';})();"
+                        ) { rawHit ->
+                            if (isFinishing || isDestroyed || !::webView.isInitialized) return@evaluateJavascript
+                            val cleanHit = rawHit?.trim()?.removeSurrounding("\\\"") ?: ""
+                            if (aiAutoStopRequested) {
+                                webView.evaluateJavascript(
+                                    "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', false, 'تم إيقاف الأتمتة.');",
+                                    null
+                                )
+                                return@evaluateJavascript
+                            }
+                            if (cleanHit == "OK") {
+                                val tapped = dispatchWebViewTapAtNormalized(safeNx, safeNy)
+                                webView.evaluateJavascript(
+                                    "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', " + (if (tapped) "true" else "false") + ");",
+                                    null
+                                )
+                            } else {
+                                val reason = cleanHit.removePrefix("BLOCKED:")
+                                    .ifBlank { "العنصر الموجود تحت رأس السهم ليس العنصر المطلوب — تم إلغاء النقر." }
+                                val quotedReason = JSONObject.quote(reason)
+                                webView.evaluateJavascript(
+                                    "window.__ofoqOnNativeCursorArrived && window.__ofoqOnNativeCursorArrived('\$safeId', false, \$quotedReason);",
+                                    null
+                                )
+                            }
                         }
                     }
                 )
@@ -1115,7 +1150,7 @@ class BrowserActivity : AppCompatActivity() {
                         refreshImgbbBatchBar(
                             0, expected.coerceAtLeast(1),
                             if (AppSessionData.pendingFreeimageAutoUpload)
-                                "AI Auto: تم تجهيز \$expected صورة. جاري بدء رفعها تلقائيًا داخل الألبوم."
+                                "AI Auto: تم اختيار \$expected صورة — جاري التحقق من الصورة والألبوم والضغط على زر «رفع»..."
                             else
                                 "تم اختيار \$expected صورة من Freeimage. اضغط «رفع»؛ وسنتابع العملية حتى تأكيد الألبوم.",
                             true
@@ -1284,17 +1319,18 @@ class BrowserActivity : AppCompatActivity() {
                         }
                     }
                     "failed" -> {
-                        isFreeimageUploadTracking = false
-                        AppSessionData.resetPendingFreeimageUpload()
-                        AppSessionData.aiAutoTaskRunning = false
-                        AppSessionData.galleryAiAutoActive = false
-                        AppSessionData.browserAiAutoActive = AppSettingsStore.isAiAutoCleanEnabled(this@BrowserActivity)
-                        refreshAiAutoUi()
+                        val failMsg = payload.optString("message").ifBlank { "تعذر تأكيد نتيجة رفع Freeimage." }
+                        stopAllAiAutoAndSmartBrainAutomations(
+                            disableAllModes = false,
+                            reasonMessage = null,
+                            keepTopBarError = true
+                        )
                         refreshImgbbBatchBar(
                             uploadLinks.size, expected.coerceAtLeast(1),
-                            payload.optString("message").ifBlank { "تعذر تأكيد نتيجة رفع Freeimage." },
+                            failMsg,
                             true
                         )
+                        Toast.makeText(this@BrowserActivity, failMsg, Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -1713,6 +1749,8 @@ class BrowserActivity : AppCompatActivity() {
       albumCreateClicked: false,
       albumViewClicked: false,
       startedAt: Number(resume.startedAt || 0),
+      uploadTriggeredAt: 0,
+      zeroProgressSince: 0,
       lastPercent: -1, lastProgressAt: 0, completionAt: 0, finalized: false,
       uploadCompleteAt: Number(resume.uploadCompleteAt || 0),
       albumObservedAt: 0, waitingAlbumNotifiedAt: 0, errorObservedAt: 0,
@@ -1724,7 +1762,7 @@ class BrowserActivity : AppCompatActivity() {
     window.__ofoqFreeimageUploadState = state;
 
     function schedulePoll(delay) {
-      if (state.pollScheduled || !state.started || state.finalized || window.__ofoqFreeimageMonitorStop) return;
+      if (state.pollScheduled || (!state.started && !state.uploadTriggeredAt) || state.finalized || window.__ofoqFreeimageMonitorStop) return;
       state.pollScheduled = true;
       setTimeout(function() {
         state.pollScheduled = false;
@@ -1953,16 +1991,104 @@ class BrowserActivity : AppCompatActivity() {
       }
     }, true);
     function isInsideHeaderOrMenu(el) {
-      return !!(el && el.closest && el.closest('#top-bar,.top-bar,#top-bar-menu-full,.top-bar-menu-full,[data-content="top-bar-menu-full"],header,nav'));
+      return !!(el && el.closest && el.closest(
+        '#top-bar,.top-bar,#top-bar-menu-full,.top-bar-menu-full,[data-content="top-bar-menu-full"],header,nav,.menu-box'
+      ));
+    }
+    function isForbiddenUploadControl(el) {
+      if (!el) return true;
+      if (window.__ofoqIsForbiddenCloseOrReset && window.__ofoqIsForbiddenCloseOrReset(el)) return true;
+      if (el.closest && el.closest('.upload-box-heading,[data-action*="close"],[data-action*="reset"],[data-action*="cancel"],[data-action*="clear"]')) {
+        return true;
+      }
+      var selfMeta = [
+        el.innerText || el.textContent || '', el.value || '',
+        el.getAttribute ? (el.getAttribute('aria-label') || '') : '',
+        el.getAttribute ? (el.getAttribute('title') || '') : '',
+        el.getAttribute ? (el.getAttribute('data-action') || '') : '',
+        el.className || '', el.id || ''
+      ].join(' ').toLowerCase().replace(/\\s+/g, ' ').trim();
+      if (/(close|reset|cancel|clear|browse|select|delete|remove|edit|إغلاق|اغلاق|إعادة\\s*تعيين|اعادة\\s*تعيين|إلغاء|الغاء|تفريغ|مسح|استعرض|اختر|حذف|تحرير)/i.test(selfMeta)) {
+        return true;
+      }
+      var cur = el.parentElement;
+      for (var i = 1; cur && i < 3; i++) {
+        var ancestorAction = String((cur.getAttribute && cur.getAttribute('data-action')) || '').toLowerCase();
+        var ancestorMeta = [ancestorAction, cur.className || '', cur.id || ''].join(' ').toLowerCase();
+        if (/(close-upload|reset-upload|cancel-upload|clear-upload|upload-box-close|upload-box-reset|upload-box-heading)/i.test(ancestorMeta)) {
+          return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
     }
     function isUploadButton(el) {
-      if (!el || isInsideHeaderOrMenu(el)) return false;
-      var label = [el.innerText || el.textContent || '', el.value || '',
-        el.getAttribute('aria-label') || '', el.getAttribute('title') || '',
-        el.getAttribute('data-action') || ''
-      ].join(' ').toLowerCase().replace(/\\s+/g, ' ').trim();
-      return /(upload|رفع|start upload|بدء الرفع)/i.test(label) &&
-        !/(cancel|إلغاء|cancel remaining|close|إغلاق|browse|استعرض|select|اختر)/i.test(label);
+      if (!el || isInsideHeaderOrMenu(el) || isForbiddenUploadControl(el)) return false;
+      var inUploadBox = !!(el.closest && el.closest('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]'));
+      if (!inUploadBox) return false;
+      var act = String((el.getAttribute && el.getAttribute('data-action')) || '').trim().toLowerCase();
+      if (act && act !== 'upload' && act !== 'start-upload' && act !== 'anywhere-upload-submit') return false;
+      var textOnly = String(el.innerText || el.textContent || el.value || '').replace(/\\s+/g, ' ').trim();
+      var titleMeta = String((el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('title'))) || '').replace(/\\s+/g, ' ').trim();
+      var lbl = (textOnly || titleMeta).toLowerCase();
+      return /^(upload|upload\\s*files|upload\\s*images|start\\s*upload|رفع|رفع\\s*الصور|رفع\\s*الملفات|بدء\\s*الرفع)$/i.test(lbl) ||
+        (act === 'upload' && /(upload|رفع)/i.test(lbl || act));
+    }
+    function hasLayoutBoxForUpload(el) {
+      if (!el || !el.getBoundingClientRect || !document.body || !document.body.contains(el)) return false;
+      var cur = el;
+      while (cur && cur.nodeType === 1) {
+        var st = window.getComputedStyle ? window.getComputedStyle(cur) : null;
+        if (st && (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse' || parseFloat(st.opacity || '1') <= 0.02)) {
+          return false;
+        }
+        cur = cur.parentElement;
+      }
+      var r = el.getBoundingClientRect();
+      return r.width >= 20 && r.height >= 20;
+    }
+    function findSubmitUploadButton() {
+      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]');
+      if (!uploadRoot) return null;
+      var explicitSelectors = [
+        '#anywhere-upload-submit button[data-action="upload"]',
+        '#anywhere-upload-submit button',
+        '#anywhere-upload-submit input[type="submit"]',
+        '.anywhere-upload-submit',
+        'button[data-action="upload"]'
+      ];
+      for (var s = 0; s < explicitSelectors.length; s++) {
+        var nodes = Array.prototype.slice.call(uploadRoot.querySelectorAll(explicitSelectors[s]));
+        var foundExplicit = nodes.find(function(el) {
+          return hasLayoutBoxForUpload(el) && !el.disabled &&
+            el.getAttribute('aria-disabled') !== 'true' && isUploadButton(el);
+        });
+        if (foundExplicit) return foundExplicit;
+      }
+      var allBtns = Array.prototype.slice.call(uploadRoot.querySelectorAll('button,input[type="submit"],input[type="button"],a,[role="button"]'));
+      return allBtns.find(function(el) {
+        return hasLayoutBoxForUpload(el) && !el.disabled &&
+          el.getAttribute('aria-disabled') !== 'true' && isUploadButton(el);
+      }) || null;
+    }
+    function hasQueuedUploadPreviewVisible() {
+      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]');
+      if (!uploadRoot) return false;
+      var queueItems = Array.prototype.slice.call(uploadRoot.querySelectorAll(
+        '#anywhere-upload-queue li,.queue-item,.upload-queue-item,[data-type="image"],#anywhere-upload-queue .image-preview,#anywhere-upload-queue img'
+      ));
+      var visibleQueue = queueItems.some(function(el) { return hasLayoutBoxForUpload(el); });
+      if (visibleQueue) return true;
+      var inputs = Array.prototype.slice.call(uploadRoot.querySelectorAll('input[type="file"]'));
+      var fileCount = 0;
+      inputs.forEach(function(inp) { fileCount += (inp.files || []).length; });
+      if (fileCount <= 0) return false;
+      var thumbs = Array.prototype.slice.call(uploadRoot.querySelectorAll('img,canvas')).filter(function(el) {
+        if (!hasLayoutBoxForUpload(el)) return false;
+        var r = el.getBoundingClientRect();
+        return r.width >= 32 && r.height >= 32;
+      });
+      return thumbs.length > 0;
     }
     function ensureTargetAlbumSelectedInUploadBox() {
       var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]') || document;
@@ -1973,14 +2099,14 @@ class BrowserActivity : AppCompatActivity() {
       if (match && match[1]) targetId = match[1].toLowerCase();
       var targetTitle = String(state.albumTitle || '').trim().toLowerCase();
       if (!albumSelect) {
-        return !!(targetId && currentAlbumUrl() && currentAlbumUrl().toLowerCase().indexOf(targetId) !== -1);
+        return !!(targetId && currentAlbumUrl() && currentAlbumUrl().toLowerCase().indexOf(targetId) !== -1) || !state.expectedAlbumUrl;
       }
       var options = Array.prototype.slice.call(albumSelect.options || []);
       var chosen = options.find(function(opt) {
         var val = String(opt.value || '').toLowerCase();
         var txt = String(opt.text || '').trim().toLowerCase();
         if (targetId && val && val.indexOf(targetId) !== -1) return true;
-        return !!(targetTitle && txt && txt === targetTitle);
+        return !!(targetTitle && txt && txt.indexOf(targetTitle) !== -1);
       });
       if (chosen) {
         if (albumSelect.selectedIndex !== chosen.index) {
@@ -1994,6 +2120,62 @@ class BrowserActivity : AppCompatActivity() {
       }
       return !!(targetId && currentAlbumUrl() && currentAlbumUrl().toLowerCase().indexOf(targetId) !== -1);
     }
+    function isButtonFullyVisibleInViewport(el) {
+      if (!el || !el.getBoundingClientRect) return false;
+      var r = el.getBoundingClientRect();
+      if (r.width < 20 || r.height < 20) return false;
+      var vv = window.visualViewport;
+      var vLeft = vv ? (vv.offsetLeft || 0) : 0;
+      var vTop = vv ? (vv.offsetTop || 0) : 0;
+      var vw = Math.max(1, vv && vv.width ? vv.width : (window.innerWidth || 360));
+      var vh = Math.max(1, vv && vv.height ? vv.height : (window.innerHeight || 640));
+      return r.top >= vTop + 68 && r.bottom <= vTop + vh - 16 && r.left >= vLeft + 4 && r.right <= vLeft + vw - 4;
+    }
+    function scrollUploadButtonIntoFullView(button, pass, onReady) {
+      if (window.__ofoqFreeimageMonitorStop || state.finalized) return;
+      if (!button || !document.body.contains(button)) {
+        onReady(false, 'اختفى زر «رفع» قبل إتمام التمرير إليه.');
+        return;
+      }
+      if (isButtonFullyVisibleInViewport(button)) {
+        var descOk = window.__ofoqDescribeElementPoint ? window.__ofoqDescribeElementPoint(button) : { visible: true };
+        if (descOk && descOk.visible) {
+          onReady(true, '');
+          return;
+        }
+      }
+      if (pass >= 6) {
+        var finalDesc = window.__ofoqDescribeElementPoint ? window.__ofoqDescribeElementPoint(button) : { visible: false, reason: 'زر «رفع» غير ظاهر بالكامل بعد التمرير لأسفل.' };
+        onReady(!!(finalDesc && finalDesc.visible), (finalDesc && finalDesc.reason) || 'زر «رفع» غير ظاهر بالكامل بعد التمرير لأسفل.');
+        return;
+      }
+      try {
+        var cur = button.parentElement;
+        while (cur && cur !== document.body) {
+          if (cur.scrollHeight > cur.clientHeight + 8) {
+            var cr = cur.getBoundingClientRect();
+            var br = button.getBoundingClientRect();
+            if (br.bottom > cr.bottom - 12 || br.top < cr.top + 12) {
+              cur.scrollTop += (br.top - cr.top) - Math.max(40, (cr.height - br.height) / 2);
+            }
+          }
+          cur = cur.parentElement;
+        }
+        button.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
+        var vv = window.visualViewport;
+        var vTop = vv ? (vv.offsetTop || 0) : 0;
+        var vh = Math.max(1, vv && vv.height ? vv.height : (window.innerHeight || 640));
+        var rAfter = button.getBoundingClientRect();
+        if (rAfter.bottom > vTop + vh - 16) {
+          window.scrollBy(0, (rAfter.bottom - (vTop + vh - 24)));
+        } else if (rAfter.top < vTop + 68) {
+          window.scrollBy(0, (rAfter.top - (vTop + 76)));
+        }
+      } catch (e) {}
+      setTimeout(function() {
+        scrollUploadButtonIntoFullView(button, pass + 1, onReady);
+      }, 240);
+    }
     function isVisible(el) {
       if (!el) return false;
       if (window.__ofoqDescribeElementPoint) {
@@ -2002,64 +2184,144 @@ class BrowserActivity : AppCompatActivity() {
       var style = window.getComputedStyle ? window.getComputedStyle(el) : null;
       return !!(el.getClientRects().length && (!style || (style.display !== 'none' && style.visibility !== 'hidden')));
     }
+    function isUploadActuallyInProgressText(txt) {
+      return /(uploading\\s+\\d+\\s+images?|يتم رفع\\s*\\d+|جار[ٍي]? رفع)/i.test(txt);
+    }
+    function getUploadProgressBarPercent() {
+      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]');
+      if (!uploadRoot) return 0;
+      var bars = Array.prototype.slice.call(uploadRoot.querySelectorAll('[role="progressbar"],.progress-bar,[data-percent]'));
+      var best = 0;
+      bars.forEach(function(b) {
+        var av = Number(b.getAttribute('aria-valuenow') || b.getAttribute('data-percent') || 0);
+        if (!isNaN(av) && av > best) best = av;
+        if (b.style && b.style.width && b.style.width.indexOf('%') !== -1) {
+          var w = parseFloat(b.style.width);
+          if (!isNaN(w) && w > best) best = w;
+        }
+      });
+      return Math.min(100, Math.round(best));
+    }
     function tryClickUploadButton(attempt) {
       if (!state.autoUpload || state.autoUploadButtonClicked || state.started ||
           state.finalized || window.__ofoqFreeimageMonitorStop) return;
-      ensureTargetAlbumSelectedInUploadBox();
-      var activeCheck = /(uploading\\s+\\d+\\s+images?|يتم رفع\\s*\\d+|جار[ٍي]? رفع)/i.test(pageText());
+      if (selectedFileCount() === 0 && attempt >= 4) {
+        state.finalized = true;
+        window.__ofoqFreeimageMonitorStop = true;
+        send('failed', {
+          message: 'اختفت الصور المحددة من نموذج الرفع قبل الضغط على «رفع» — تم إيقاف الأتمتة.'
+        });
+        return;
+      }
+      var previewReady = hasQueuedUploadPreviewVisible();
+      var albumReady = ensureTargetAlbumSelectedInUploadBox();
+      if ((!previewReady || !albumReady) && attempt < 22) {
+        setTimeout(function() { tryClickUploadButton(attempt + 1); }, 550);
+        return;
+      }
+      if (!previewReady) {
+        state.finalized = true;
+        window.__ofoqFreeimageMonitorStop = true;
+        send('failed', {
+          message: 'لم تظهر معاينة الصورة في قائمة الرفع على Freeimage — تم إيقاف الأتمتة.'
+        });
+        return;
+      }
+      if (!albumReady) {
+        state.finalized = true;
+        window.__ofoqFreeimageMonitorStop = true;
+        send('failed', {
+          message: 'تعذر تحديد الألبوم الصحيح داخل نموذج الرفع قبل الضغط على «رفع».'
+        });
+        return;
+      }
+      var txtNow = pageText();
+      var activeCheck = isUploadActuallyInProgressText(txtNow) || getUploadProgressBarPercent() > 0;
       if (activeCheck) {
         state.started = true;
         if (!state.startedAt) state.startedAt = Date.now();
+        if (!state.uploadTriggeredAt) state.uploadTriggeredAt = state.startedAt;
+        send('uploading', { percent: getUploadProgressBarPercent(), message: 'بدأ رفع الصور على Freeimage.' });
         schedulePoll(400);
         return;
       }
-      var uploadRoot = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]') || document;
-      var buttons = Array.prototype.slice.call(uploadRoot.querySelectorAll(
-        'button[data-action="upload"],.anywhere-upload-submit,button,input[type="submit"],input[type="button"],a,[role="button"]'
-      ));
-      var button = buttons.find(function(el) {
-        return isVisible(el) && !el.disabled &&
-          el.getAttribute('aria-disabled') !== 'true' && isUploadButton(el);
-      });
+      var button = findSubmitUploadButton();
       if (button) {
         state.autoUploadButtonClicked = true;
-        var uploadRetryCount = state.uploadClickAttempts;
-        state.uploadClickObserved = false;
-        smartStatus('checking_upload_button', 'وجد زر الرفع؛ يتحقق من أن الموقع استقبل الضغطة قبل أي إعادة محاولة.');
-        send('uploading', { percent: 0, message: 'AI Auto: تم اختيار الصور، وجارٍ بدء رفع الدفعة الجديدة على Freeimage.' });
-        var doClickUpload = function() {
-          setTimeout(function() {
-            if (state.started || state.uploadClickObserved || state.finalized ||
-                !state.autoUpload || window.__ofoqFreeimageMonitorStop) return;
-            var decision = askSmartBrainDecision('retry_upload_click', {
-              retryCount: uploadRetryCount,
-              selectedCount: selectedFileCount(),
-              buttonVisible: isVisible(button),
-              buttonEnabled: !button.disabled && button.getAttribute('aria-disabled') !== 'true'
+        smartStatus('scrolling_upload_button', 'ظهرت الصورة وتحدد الألبوم؛ جاري التمرير لأسفل حتى يظهر زر «رفع» بالكامل.');
+        scrollUploadButtonIntoFullView(button, 0, function(scrollOk, scrollReason) {
+          if (state.finalized || window.__ofoqFreeimageMonitorStop) return;
+          if (!scrollOk) {
+            state.finalized = true;
+            window.__ofoqFreeimageMonitorStop = true;
+            send('failed', {
+              message: scrollReason || 'تعذر إظهار زر «رفع» بالكامل تحت رأس السهم بعد التمرير لأسفل.'
             });
-            if (decision.allow) {
-              state.autoUploadButtonClicked = false;
-              state.uploadClickAttempts += 1;
-              smartStatus('recover_upload_click', decision.message || 'يعيد فحص زر الرفع مرة واحدة.');
-              tryClickUploadButton(attempt);
-            } else {
+            return;
+          }
+          if (isForbiddenUploadControl(button)) {
+            state.finalized = true;
+            window.__ofoqFreeimageMonitorStop = true;
+            send('failed', {
+              message: 'تم حظر النقر لأن العنصر يخص «إغلاق» أو «إعادة تعيين» وليس زر «رفع».'
+            });
+            return;
+          }
+          var uploadRetryCount = state.uploadClickAttempts;
+          state.uploadClickObserved = false;
+          smartStatus('checking_upload_button', 'تم التمرير لزر «رفع» وتأكيده تحت رأس السهم؛ جاري النقر.');
+          var doClickUpload = function(tapped, tapReason) {
+            if (!tapped) {
+              state.finalized = true;
+              window.__ofoqFreeimageMonitorStop = true;
               send('failed', {
-                message: decision.message || 'لم نتأكد من بدء الرفع؛ أوقفنا الضغط التلقائي لحماية الدفعة.'
+                message: tapReason || 'لم يتم النقر لأن العنصر تحت رأس السهم لم يكن زر «رفع» المطلوب.'
               });
+              return;
             }
-          }, 1400);
-        };
-        if (window.__ofoqCursorTapElement) {
-          window.__ofoqCursorTapElement(button, 'نقر · بدء الرفع على Freeimage', doClickUpload);
-        } else {
-          doClickUpload();
-        }
+            if (!state.uploadTriggeredAt) state.uploadTriggeredAt = Date.now();
+            if (!state.zeroProgressSince) state.zeroProgressSince = state.uploadTriggeredAt;
+            schedulePoll(600);
+            setTimeout(function() {
+              if (state.started || state.finalized || !state.autoUpload || window.__ofoqFreeimageMonitorStop) return;
+              if (!state.uploadClickObserved) {
+                var decision = askSmartBrainDecision('retry_upload_click', {
+                  retryCount: uploadRetryCount,
+                  selectedCount: selectedFileCount(),
+                  buttonVisible: isVisible(button),
+                  buttonEnabled: !button.disabled && button.getAttribute('aria-disabled') !== 'true'
+                });
+                if (decision.allow) {
+                  state.autoUploadButtonClicked = false;
+                  state.uploadClickAttempts += 1;
+                  smartStatus('recover_upload_click', decision.message || 'يعيد التحقق من زر الرفع مرة واحدة.');
+                  tryClickUploadButton(attempt);
+                } else {
+                  state.finalized = true;
+                  window.__ofoqFreeimageMonitorStop = true;
+                  send('failed', {
+                    message: decision.message || 'لم يبدأ الرفع بعد النقر على زر «رفع»؛ تم إيقاف الأتمتة.'
+                  });
+                }
+              }
+            }, 1800);
+          };
+          if (window.__ofoqCursorTapElement) {
+            window.__ofoqCursorTapElement(button, 'نقر · رفع', doClickUpload, { noFallbackClick: true });
+          } else {
+            doClickUpload(false, 'الماوس الذكي غير متاح لتنفيذ النقرة.');
+          }
+        });
         return;
       }
-      if (attempt < 18) setTimeout(function() { tryClickUploadButton(attempt + 1); }, 650);
-      else send('failed', {
-        message: 'تم تسليم الصور إلى Freeimage، لكن لم نعثر على زر Upload لبدء الرفع تلقائيًا.'
-      });
+      if (attempt < 20) setTimeout(function() { tryClickUploadButton(attempt + 1); }, 650);
+      else {
+        state.finalized = true;
+        window.__ofoqFreeimageMonitorStop = true;
+        send('failed', {
+          message: 'تم تسليم الصور وتحديد الألبوم، لكن لم يظهر زر «رفع» في النموذج.'
+        });
+      }
     }
     function findAlbumField(kind) {
       var candidates = Array.prototype.slice.call(document.querySelectorAll('input:not([type="hidden"]),textarea'));
@@ -2219,7 +2481,7 @@ class BrowserActivity : AppCompatActivity() {
             'label,button,a,[role="button"],[class*="drop"],[class*="upload"]'
           ));
           var dropZone = candidates.find(function(el) {
-            if (!isVisible(el)) return false;
+            if (!isVisible(el) || isForbiddenUploadControl(el)) return false;
             var label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
             return /select images|choose images|اختر الصور|اختيار الصور/i.test(label);
           });
@@ -2303,26 +2565,59 @@ class BrowserActivity : AppCompatActivity() {
       }
       if (state.expected <= 0 || state.finalized) return;
       state.baseline = collectImageLinks();
-      state.started = true;
-      smartStatus('upload_started', 'استقبل الموقع ضغطة الرفع؛ يراقب الآن التقدم وعدد الصور بدل تكرار الرفع.');
-      state.startedAt = Date.now();
-      state.lastPercent = -1;
+      if (!state.uploadTriggeredAt) state.uploadTriggeredAt = Date.now();
+      if (!state.zeroProgressSince) state.zeroProgressSince = state.uploadTriggeredAt;
       state.completionAt = 0;
       state.uploadCompleteAt = 0;
       state.albumObservedAt = 0;
       state.waitingAlbumNotifiedAt = 0;
       state.errorObservedAt = 0;
-      send('uploading', { percent: 0, message: 'بدأ رفع الصور على Freeimage.' });
-      schedulePoll(500);
+      smartStatus('upload_click_observed', 'تم النقر على زر «رفع»؛ ننتظر بدء التقدم الفعلي قبل إظهار جاري الرفع.');
+      schedulePoll(450);
     }, true);
+    function extractAlbumIdFromUrl(u) {
+      var m = String(u || '').match(/\\/a\\/([^/?#]+)/i);
+      return m && m[1] ? m[1].toLowerCase() : '';
+    }
+    function isOnRightAlbumForVerify() {
+      var cur = currentAlbumUrl();
+      if (!cur) return false;
+      var expId = extractAlbumIdFromUrl(state.expectedAlbumUrl);
+      if (expId) return extractAlbumIdFromUrl(cur) === expId;
+      if (state.albumTitle) {
+        var h = document.querySelector('h1,.header-content h1');
+        var pageT = String((h && (h.innerText || h.textContent)) || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+        var expT = String(state.albumTitle || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+        if (pageT && expT && pageT.indexOf(expT) === -1 && expT.indexOf(pageT) === -1) return false;
+      }
+      return true;
+    }
+    function verifyNewLinksInsideAlbumListing(albumLinks, newLinks) {
+      if (!albumLinks || albumLinks.length < state.expected) return false;
+      var tokens = [];
+      (newLinks || []).forEach(function(u) {
+        var m = String(u || '').match(/\\/i\\/([a-zA-Z0-9_-]+)/i) || String(u || '').match(/\\/([a-zA-Z0-9_-]+)\\.(?:jpe?g|png|webp|gif)/i);
+        if (m && m[1]) {
+          var tok = m[1].replace(/\\.(md|th)$/i, '').toLowerCase();
+          if (tok && tokens.indexOf(tok) === -1) tokens.push(tok);
+        }
+      });
+      if (!tokens.length) return true;
+      var matchedTokens = tokens.filter(function(tok) {
+        return albumLinks.some(function(al) { return al.toLowerCase().indexOf(tok) !== -1; });
+      });
+      return matchedTokens.length >= Math.min(tokens.length, state.expected);
+    }
     function pollUploadState() {
-      if (!state.started || state.finalized || window.__ofoqFreeimageMonitorStop) return;
+      if ((!state.started && !state.uploadTriggeredAt) || state.finalized || window.__ofoqFreeimageMonitorStop) return;
       var text = pageText();
       var percentMatches = Array.from(text.matchAll(/([0-9]{1,3})\\s*%/g));
-      var percent = percentMatches.length
+      var textPercent = percentMatches.length
         ? Math.min(100, Number(percentMatches[percentMatches.length - 1][1]))
         : 0;
-      var activeText = /(uploading\\s+\\d+\\s+images?|يتم رفع\\s*\\d+|جار[ٍي]? رفع)/i.test(text);
+      var barPercent = getUploadProgressBarPercent();
+      var percent = Math.max(textPercent, barPercent);
+      var activeText = isUploadActuallyInProgressText(text);
       var successText = /(upload complete|uploaded content added|تم رفع الصور|اكتمل الرفع|اكتملت عملية الرفع|تم الرفع بنجاح)/i.test(text);
       var errorText = /(no image have been uploaded|some errors have occured|some errors have occurred|some images couldn.t be uploaded|لم يتم رفع أي صورة|لم يتم رفع اي صورة|حدثت بعض الأخطاء|تعذر رفع بعض الصور)/i.test(text);
       var allLinks = collectImageLinks();
@@ -2336,8 +2631,63 @@ class BrowserActivity : AppCompatActivity() {
         ? collectAlbumListingLinks().filter(function(link) { return baseline.indexOf(link) === -1; })
         : [];
       var now = Date.now();
+      var enoughLinks = state.expected > 0 && newLinks.length >= state.expected;
+      var enoughAlbumListingLinks = state.expected > 0 && albumListingLinks.length >= state.expected;
+      var uploadCompleteVisible = (successText && (enoughLinks || errorText)) ||
+        (percent >= 100 && enoughLinks && !activeText) ||
+        (albumUrl && !uploadModalOpen && enoughAlbumListingLinks && !activeText);
 
-      if (percent !== state.lastPercent || now - state.lastProgressAt > 2500) {
+      // Requirement 5: only show "جاري الرفع" once real upload activity actually starts
+      var uploadTrulyStarted = (percent > 0) || activeText || (newLinks.length > 0) || uploadCompleteVisible;
+      if (!state.started) {
+        if (uploadTrulyStarted) {
+          state.started = true;
+          if (!state.startedAt) state.startedAt = now;
+          state.lastPercent = percent;
+          state.lastProgressAt = now;
+          send('uploading', {
+            percent: percent,
+            imageUrls: newLinks,
+            albumImageUrls: albumListingLinks,
+            message: 'بدأ رفع الصور على Freeimage.'
+          });
+        }
+      }
+
+      // Requirement 5: stop immediately if queued images disappeared before completion
+      if (!uploadCompleteVisible && !errorText && newLinks.length === 0 && albumListingLinks.length === 0 &&
+          !hasQueuedUploadPreviewVisible() && selectedFileCount() === 0 &&
+          state.uploadTriggeredAt && (now - state.uploadTriggeredAt >= 1500)) {
+        state.finalized = true;
+        window.__ofoqFreeimageMonitorStop = true;
+        send('failed', {
+          percent: percent,
+          imageUrls: newLinks,
+          albumImageUrls: albumListingLinks,
+          message: 'اختفت الصورة من قائمة الرفع قبل بدء أو إتمام الرفع — تم إيقاف الأتمتة لحماية الدفعة.'
+        });
+        return;
+      }
+
+      // Requirement 5: stop if upload stays stuck at 0% for 15 seconds
+      if (percent > 0 || newLinks.length > 0 || uploadCompleteVisible) {
+        state.zeroProgressSince = 0;
+      } else {
+        if (!state.zeroProgressSince) state.zeroProgressSince = state.uploadTriggeredAt || state.startedAt || now;
+        if (now - state.zeroProgressSince >= 15000) {
+          state.finalized = true;
+          window.__ofoqFreeimageMonitorStop = true;
+          send('failed', {
+            percent: 0,
+            imageUrls: newLinks,
+            albumImageUrls: albumListingLinks,
+            message: 'توقف الرفع عند 0% لمدة 15 ثانية دون أي تقدم فعلي — تم إيقاف الأتمتة.'
+          });
+          return;
+        }
+      }
+
+      if (state.started && (percent !== state.lastPercent || now - state.lastProgressAt > 2500)) {
         state.lastPercent = percent;
         state.lastProgressAt = now;
         send('progress', {
@@ -2348,14 +2698,12 @@ class BrowserActivity : AppCompatActivity() {
         });
       }
 
-      var enoughLinks = state.expected > 0 && newLinks.length >= state.expected;
-      var enoughAlbumListingLinks = state.expected > 0 && albumListingLinks.length >= state.expected;
-      var uploadCompleteVisible = (successText && (enoughLinks || errorText)) ||
-        (percent >= 100 && enoughLinks && !activeText) ||
-        (albumUrl && !uploadModalOpen && enoughAlbumListingLinks && !activeText);
       if (uploadCompleteVisible && !activeText) {
         if (!state.uploadCompleteAt) state.uploadCompleteAt = now;
-        if (albumUrl && !uploadModalOpen && enoughAlbumListingLinks && !errorText) {
+        var rightAlbumOk = isOnRightAlbumForVerify();
+        var imagesVerifiedInRightAlbum = rightAlbumOk && !uploadModalOpen && enoughAlbumListingLinks &&
+          verifyNewLinksInsideAlbumListing(albumListingLinks, newLinks) && !errorText;
+        if (imagesVerifiedInRightAlbum) {
           if (!state.albumObservedAt) state.albumObservedAt = now;
           if (now - state.albumObservedAt >= 1800) {
             state.finalized = true;
@@ -2377,18 +2725,40 @@ class BrowserActivity : AppCompatActivity() {
           var uploadBox = document.querySelector('#anywhere-upload,.anywhere-upload,.upload-box,[data-content="anywhere-upload"]');
           if (uploadBox) {
             albumViewLink = Array.prototype.slice.call(uploadBox.querySelectorAll('a[href*="/a/"],a,button')).find(function(el) {
-              if (!isVisible(el)) return false;
+              if (!isVisible(el) || isForbiddenUploadControl(el)) return false;
               var href = el.getAttribute('href') || '';
               var lbl = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();
-              return /\\/a\\/[^/]+/i.test(href) || /عرض\\s*الألبوم|view\\s*album/i.test(lbl);
+              var matchExp = !state.expectedAlbumUrl || !extractAlbumIdFromUrl(href) ||
+                extractAlbumIdFromUrl(href) === extractAlbumIdFromUrl(state.expectedAlbumUrl);
+              return matchExp && (/\\/a\\/[^/]+/i.test(href) || /عرض\\s*الألبوم|view\\s*album/i.test(lbl));
             }) || null;
           }
           var reloadKey = 'ofoq_fi_album_verify_' + state.batchId;
           var alreadyNavigatedToAlbum = false;
           try { alreadyNavigatedToAlbum = !!sessionStorage.getItem(reloadKey); } catch (e) {}
-          var targetAlbumUrl = albumUrl || state.expectedAlbumUrl || '';
+          var targetAlbumUrl = (rightAlbumOk ? albumUrl : '') || state.expectedAlbumUrl || albumUrl || '';
           if (now - state.uploadCompleteAt >= 1800 && !state.albumViewClicked && !errorText && !alreadyNavigatedToAlbum) {
-            if (albumViewLink && albumViewLink.href) {
+            if (targetAlbumUrl && /^https?:\\/\\/[^/]*freeimage\\.host\\/a\\/[^/]+/i.test(targetAlbumUrl) &&
+                (!rightAlbumOk || albumViewLink === null)) {
+              state.albumViewClicked = true;
+              try { sessionStorage.setItem(reloadKey, '1'); } catch (e) {}
+              send('uploaded_waiting_album', {
+                percent: percent,
+                imageUrls: newLinks,
+                albumImageUrls: albumListingLinks,
+                uploadedCount: newLinks.length,
+                unconfirmedCount: Math.max(0, state.expected - newLinks.length),
+                message: 'اكتمل الرفع؛ جاري فتح الألبوم الصح للتأكد من ظهور الصور داخله...'
+              });
+              setTimeout(function() {
+                if (currentAlbumUrl() === targetAlbumUrl) {
+                  location.reload();
+                } else {
+                  location.href = targetAlbumUrl;
+                }
+              }, 300);
+              return;
+            } else if (albumViewLink && albumViewLink.href) {
               state.albumViewClicked = true;
               try { sessionStorage.setItem(reloadKey, '1'); } catch (e) {}
               send('uploaded_waiting_album', {
@@ -2404,25 +2774,6 @@ class BrowserActivity : AppCompatActivity() {
               } else {
                 location.href = albumViewLink.href;
               }
-            } else if (targetAlbumUrl && /^https?:\\/\\/[^/]*freeimage\\.host\\/a\\/[^/]+/i.test(targetAlbumUrl)) {
-              state.albumViewClicked = true;
-              try { sessionStorage.setItem(reloadKey, '1'); } catch (e) {}
-              send('uploaded_waiting_album', {
-                percent: percent,
-                imageUrls: newLinks,
-                albumImageUrls: albumListingLinks,
-                uploadedCount: newLinks.length,
-                unconfirmedCount: Math.max(0, state.expected - newLinks.length),
-                message: 'اكتمل الرفع؛ جاري تحديث صفحة الألبوم للتأكد من ظهور الصور داخله...'
-              });
-              setTimeout(function() {
-                if (currentAlbumUrl() === targetAlbumUrl) {
-                  location.reload();
-                } else {
-                  location.href = targetAlbumUrl;
-                }
-              }, 300);
-              return;
             }
           }
           if (!albumUrl && !state.expectedAlbumUrl && state.autoUpload &&
@@ -2451,7 +2802,7 @@ class BrowserActivity : AppCompatActivity() {
               albumImageUrls: albumListingLinks,
               uploadedCount: newLinks.length,
               unconfirmedCount: Math.max(0, state.expected - newLinks.length),
-              message: 'اكتمل رفع الملفات؛ ننتظر ظهور الصور فعلاً داخل صفحة الألبوم قبل التأكيد.'
+              message: 'اكتمل رفع الملفات؛ ننتظر ظهور الصور فعلاً داخل الألبوم الصح قبل التأكيد.'
             });
           }
           if (now - state.uploadCompleteAt >= 120000) {
@@ -2467,7 +2818,7 @@ class BrowserActivity : AppCompatActivity() {
               uploadedCount: albumListingLinks.length > 0 ? albumListingLinks.length : newLinks.length,
               unconfirmedCount: Math.max(0, state.expected - (albumListingLinks.length > 0 ? albumListingLinks.length : newLinks.length)),
               errorDetected: errorText,
-              message: 'تمت مراقبة الرفع، لكن لم يظهر تأكيد فعلي للصور داخل الألبوم.'
+              message: 'تمت مراقبة الرفع، لكن لم يظهر تأكيد فعلي للصور داخل الألبوم الصح.'
             });
             return;
           }
@@ -2492,7 +2843,7 @@ class BrowserActivity : AppCompatActivity() {
         }
       }
 
-      if (now - state.startedAt > 180000) {
+      if (state.startedAt && (now - state.startedAt > 180000)) {
         state.finalized = true;
         send('unverified', {
           percent: percent,
@@ -2514,7 +2865,7 @@ class BrowserActivity : AppCompatActivity() {
     observer.observe(document.documentElement || document.body, {
       subtree: true, childList: true, attributes: true, characterData: true
     });
-    if (state.started) schedulePoll(250);
+    if (state.started || state.uploadTriggeredAt) schedulePoll(250);
     if (state.autoUpload && state.autoRequestPicker && !state.filesDelivered && !state.started) {
       requestAutoFileSelection(0);
     }
@@ -4605,17 +4956,85 @@ class BrowserActivity : AppCompatActivity() {
   if (window.__ofoqSmartCursorBridgeReady) return;
   window.__ofoqSmartCursorBridgeReady = true;
   window.__ofoqNativeCursorCallbacks = window.__ofoqNativeCursorCallbacks || {};
+  window.__ofoqPendingTapTargets = window.__ofoqPendingTapTargets || {};
   window.__ofoqNativeCursorSeq = window.__ofoqNativeCursorSeq || 0;
-  window.__ofoqOnNativeCursorArrived = function(reqId, tapped) {
+  window.__ofoqOnNativeCursorArrived = function(reqId, tapped, reason) {
+    delete window.__ofoqPendingTapTargets[reqId];
     var cb = window.__ofoqNativeCursorCallbacks[reqId];
     if (cb) {
       delete window.__ofoqNativeCursorCallbacks[reqId];
-      try { cb(!!tapped); } catch (e) {}
+      try { cb(!!tapped, reason || ''); } catch (e) {}
+    }
+  };
+  window.__ofoqIsForbiddenCloseOrReset = function(el) {
+    if (!el) return false;
+    var h = (location.hostname || '').toLowerCase();
+    var onFreeimage = (h === 'freeimage.host' || h.indexOf('.freeimage.host') !== -1);
+    if (!onFreeimage) return false;
+    if (el.closest && el.closest('.upload-box-heading,[data-action*="close"],[data-action*="reset"],[data-action="close-upload"],[data-action="reset-upload"],[data-action="cancel-upload"]')) {
+      return true;
+    }
+    var cur = el;
+    for (var d = 0; cur && d < 3; d++) {
+      var cls = String(cur.className || '').toLowerCase();
+      var act = String((cur.getAttribute && cur.getAttribute('data-action')) || '').toLowerCase();
+      var ttl = String((cur.getAttribute && cur.getAttribute('title')) || '').toLowerCase();
+      var aria = String((cur.getAttribute && cur.getAttribute('aria-label')) || '').toLowerCase();
+      if (/(close-upload|reset-upload|cancel-upload|upload-box-close|upload-box-reset|upload-box-heading)/i.test(cls + ' ' + act)) return true;
+      var tag = String(cur.tagName || '').toLowerCase();
+      if (d === 0 || tag === 'button' || tag === 'a' || (cur.getAttribute && cur.getAttribute('role') === 'button')) {
+        var txt = String(cur.innerText || cur.textContent || cur.value || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+        if (/^(close|reset|cancel|clear|إغلاق|اغلاق|إعادة\\s*تعيين|اعادة\\s*تعيين|إلغاء|الغاء|تفريغ|مسح)(\\s*الكل)?$/i.test(txt)) return true;
+        if (/(close|reset|cancel|clear|إغلاق|اغلاق|إعادة\\s*تعيين|اعادة\\s*تعيين|إلغاء)/i.test(act + ' ' + ttl + ' ' + aria)) return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  };
+  window.__ofoqConfirmArrowTipTarget = function(reqId, nx, ny) {
+    try {
+      var entry = window.__ofoqPendingTapTargets && window.__ofoqPendingTapTargets[reqId];
+      if (!entry || !entry.el || !document.body || !document.body.contains(entry.el)) {
+        return 'BLOCKED:اختفى العنصر المطلوب قبل وصول رأس السهم.';
+      }
+      var el = entry.el;
+      if (window.__ofoqIsForbiddenCloseOrReset(el)) {
+        return 'BLOCKED:ممنوع الضغط على «إغلاق» أو «إعادة تعيين» في Freeimage.';
+      }
+      var vv = window.visualViewport;
+      var vLeft = vv ? (vv.offsetLeft || 0) : 0;
+      var vTop = vv ? (vv.offsetTop || 0) : 0;
+      var vw = Math.max(1, vv && vv.width ? vv.width : (window.innerWidth || 360));
+      var vh = Math.max(1, vv && vv.height ? vv.height : (window.innerHeight || 640));
+      var px = vLeft + Number(nx || 0.5) * vw;
+      var py = vTop + Number(ny || 0.5) * vh;
+      var hit = document.elementFromPoint ? document.elementFromPoint(px, py) : null;
+      if (!hit) {
+        return 'BLOCKED:لا يوجد عنصر مرئي تحت رأس السهم عند موضع النقر.';
+      }
+      if (window.__ofoqIsForbiddenCloseOrReset(hit)) {
+        return 'BLOCKED:رأس السهم يقع فوق زر «إغلاق» أو «إعادة تعيين» — تم إلغاء النقر.';
+      }
+      var isSelfOrChild = (hit === el) || el.contains(hit) || (hit.contains && hit.contains(el));
+      var isLabelForEl = !!(el.id && hit.closest && hit.closest('label[for="' + el.id + '"]'));
+      if (!isSelfOrChild && !isLabelForEl) {
+        var topLogo = hit.closest && hit.closest('#logo,.logo,.top-bar-logo,[class*="logo"]');
+        if (topLogo && !(el.closest && el.closest('#logo,.logo,.top-bar-logo'))) {
+          return 'BLOCKED:رأس السهم يقع فوق شعار الموقع (Logo) وليس فوق العنصر المطلوب.';
+        }
+        return 'BLOCKED:العنصر الموجود تحت رأس السهم ليس العنصر المطلوب — تم إلغاء النقر.';
+      }
+      return 'OK';
+    } catch (e) {
+      return 'BLOCKED:تعذر التحقق من العنصر تحت رأس السهم.';
     }
   };
   window.__ofoqDescribeElementPoint = function(el) {
     if (!el || !el.getBoundingClientRect || !document.body || !document.body.contains(el)) {
       return { visible: false, reason: 'العنصر المطلوب غير موجود في الصفحة الحالية.' };
+    }
+    if (window.__ofoqIsForbiddenCloseOrReset(el)) {
+      return { visible: false, forbidden: true, reason: 'ممنوع الضغط على «إغلاق» أو «إعادة تعيين» في Freeimage.' };
     }
     var cur = el;
     while (cur && cur.nodeType === 1) {
@@ -4648,15 +5067,16 @@ class BrowserActivity : AppCompatActivity() {
     var vTop = vv ? (vv.offsetTop || 0) : 0;
     var vw = Math.max(1, vv && vv.width ? vv.width : (window.innerWidth || 360));
     var vh = Math.max(1, vv && vv.height ? vv.height : (window.innerHeight || 640));
+    var needsScroll = (r.top < vTop + 12 || r.bottom > vTop + vh - 12 || r.left < vLeft + 4 || r.right > vLeft + vw - 4);
     if (r.right <= vLeft + 2 || r.left >= vLeft + vw - 2 || r.bottom <= vTop + 2 || r.top >= vTop + vh - 2) {
-      return { visible: false, offscreen: true, reason: 'العنصر المطلوب خارج نطاق الشاشة المرئية.' };
+      return { visible: false, offscreen: true, needsScroll: true, reason: 'العنصر المطلوب خارج نطاق الشاشة المرئية.' };
     }
     var visLeft = Math.max(vLeft + 1, r.left);
     var visRight = Math.min(vLeft + vw - 1, r.right);
     var visTop = Math.max(vTop + 1, r.top);
     var visBottom = Math.min(vTop + vh - 1, r.bottom);
     if (visRight - visLeft < 3 || visBottom - visTop < 3) {
-      return { visible: false, reason: 'المساحة الظاهرة من العنصر غير كافية لوصول رأس السهم فوقه.' };
+      return { visible: false, needsScroll: true, reason: 'المساحة الظاهرة من العنصر غير كافية لوصول رأس السهم فوقه.' };
     }
     var cx = visLeft + (visRight - visLeft) / 2;
     var cy = visTop + (visBottom - visTop) / 2;
@@ -4667,12 +5087,12 @@ class BrowserActivity : AppCompatActivity() {
       if (!isSelfOrChild && !isLabelForEl) {
         var topLogo = topAtPoint.closest && topAtPoint.closest('#logo,.logo,.top-bar-logo,[class*="logo"]');
         if (topLogo && !(el.closest && el.closest('#logo,.logo,.top-bar-logo'))) {
-          return { visible: false, reason: 'رأس السهم يقع فوق شعار الموقع (Logo) وليس فوق العنصر المطلوب — توقف لمنع الضغط الخاطئ.' };
+          return { visible: false, needsScroll: needsScroll, reason: 'رأس السهم يقع فوق شعار الموقع (Logo) وليس فوق العنصر المطلوب — توقف لمنع الضغط الخاطئ.' };
         }
-        return { visible: false, reason: 'العنصر المطلوب مغطى بعنصر آخر فوقه ولا يظهر مباشرة تحت رأس السهم.' };
+        return { visible: false, needsScroll: needsScroll, reason: 'العنصر المطلوب مغطى بعنصر آخر فوقه ولا يظهر مباشرة تحت رأس السهم.' };
       }
     }
-    return { visible: true, reason: '', cx: cx, cy: cy, rect: r };
+    return { visible: true, needsScroll: needsScroll, reason: '', cx: cx, cy: cy, rect: r };
   };
   window.__ofoqElementNormPoint = function(el) {
     var vv = window.visualViewport;
@@ -4691,6 +5111,7 @@ class BrowserActivity : AppCompatActivity() {
   };
   window.__ofoqCursorHoverElement = function(el, label) {
     if (!el || !window.OfoqBridge || typeof window.OfoqBridge.onAiCursorTarget !== 'function') return null;
+    if (window.__ofoqIsForbiddenCloseOrReset(el)) return null;
     var pt = window.__ofoqElementNormPoint(el);
     if (!pt.visible) return null;
     window.OfoqBridge.onAiCursorTarget(pt.nx, pt.ny, label || 'تحديد الهدف · AI Auto', false);
@@ -4703,9 +5124,15 @@ class BrowserActivity : AppCompatActivity() {
       if (typeof doneCb === 'function') doneCb(false, missingReason);
       return;
     }
+    if (window.__ofoqIsForbiddenCloseOrReset(el)) {
+      var forbiddenReason = 'ممنوع الضغط على «إغلاق» أو «إعادة تعيين» في Freeimage.';
+      try { if (window.OfoqBridge && window.OfoqBridge.onAiCursorBlockedReason) window.OfoqBridge.onAiCursorBlockedReason(label || '', forbiddenReason); } catch (e) {}
+      if (typeof doneCb === 'function') doneCb(false, forbiddenReason);
+      return;
+    }
     opts = opts || {};
     var initialDesc = window.__ofoqDescribeElementPoint(el);
-    if (!initialDesc.visible && !initialDesc.offscreen) {
+    if (!initialDesc.visible && !initialDesc.offscreen && !initialDesc.needsScroll) {
       var hiddenReason = initialDesc.reason || ('العنصر غير ظاهر: ' + (label || ''));
       try { if (window.OfoqBridge && window.OfoqBridge.onAiCursorBlockedReason) window.OfoqBridge.onAiCursorBlockedReason(label || '', hiddenReason); } catch (e) {}
       if (typeof doneCb === 'function') doneCb(false, hiddenReason);
@@ -4722,13 +5149,24 @@ class BrowserActivity : AppCompatActivity() {
     var relBottom = r0.bottom - vTop0;
     var relLeft = r0.left - vLeft0;
     var relRight = r0.right - vLeft0;
-    if (relTop < vh0 * 0.08 || relBottom > vh0 * 0.90 || relLeft < 2 || relRight > vw0 - 2) {
+    if (initialDesc.needsScroll || relTop < vh0 * 0.08 || relBottom > vh0 * 0.90 || relLeft < 2 || relRight > vw0 - 2) {
       try {
+        var curScroll = el.parentElement;
+        while (curScroll && curScroll !== document.body) {
+          if (curScroll.scrollHeight > curScroll.clientHeight + 8) {
+            var cr = curScroll.getBoundingClientRect();
+            var br = el.getBoundingClientRect();
+            if (br.bottom > cr.bottom - 10 || br.top < cr.top + 10) {
+              curScroll.scrollTop += (br.top - cr.top) - Math.max(32, (cr.height - br.height) / 2);
+            }
+          }
+          curScroll = curScroll.parentElement;
+        }
         el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
         scrolled = true;
       } catch (e) {}
     }
-    var settleMs = scrolled ? 95 : 25;
+    var settleMs = scrolled ? 120 : 25;
     var lastRectKey = '';
     var startTap = function(tries) {
       if (!el || !document.body.contains(el)) {
@@ -4765,14 +5203,18 @@ class BrowserActivity : AppCompatActivity() {
         evs.forEach(function(ev) { try { el.removeEventListener(ev, markHit, true); } catch (e) {} });
       };
       var reqId = 'cur_' + (++window.__ofoqNativeCursorSeq) + '_' + Date.now();
+      window.__ofoqPendingTapTargets[reqId] = { el: el, label: label || '' };
       var finished = false;
-      var finish = function(tappedFromNative) {
+      var finish = function(tappedFromNative, arrivalReason) {
         if (finished) return;
         finished = true;
+        delete window.__ofoqPendingTapTargets[reqId];
         clearTimeout(guardTimer);
         if (!tappedFromNative) {
           cleanup();
-          if (typeof doneCb === 'function') doneCb(false, 'لم يتم تأكيد وصول رأس السهم فوق العنصر.');
+          var errMsg = arrivalReason || 'لم يتم تأكيد وجود العنصر المطلوب تحت رأس السهم.';
+          try { if (window.OfoqBridge && window.OfoqBridge.onAiCursorBlockedReason) window.OfoqBridge.onAiCursorBlockedReason(label || '', errMsg); } catch (e) {}
+          if (typeof doneCb === 'function') doneCb(false, errMsg);
           return;
         }
         setTimeout(function() {
@@ -4785,16 +5227,18 @@ class BrowserActivity : AppCompatActivity() {
       };
       window.__ofoqNativeCursorCallbacks[reqId] = finish;
       var guardTimer = setTimeout(function() {
+        delete window.__ofoqPendingTapTargets[reqId];
         delete window.__ofoqNativeCursorCallbacks[reqId];
         cleanup();
         if (!finished) {
           finished = true;
           if (typeof doneCb === 'function') doneCb(false, 'انتهت مهلة انتظار وصول الماوس الذكي إلى العنصر.');
         }
-      }, 1600);
+      }, 1800);
       try {
         window.OfoqBridge.onAiCursorTapWeb(reqId, pt.nx, pt.ny, label || 'نقر · AI Auto');
       } catch (e) {
+        delete window.__ofoqPendingTapTargets[reqId];
         delete window.__ofoqNativeCursorCallbacks[reqId];
         clearTimeout(guardTimer);
         cleanup();

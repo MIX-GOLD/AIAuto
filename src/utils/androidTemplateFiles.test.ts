@@ -1332,3 +1332,42 @@ test('Freeimage Case 1/Case 2 routing, repeat download toggle, duplicate album/i
   assert.match(browser, /aiAutoStopRequested = true/);
 });
 
+test('Freeimage upload step blocks close/reset, scrolls to full DOM submit button, verifies arrow-tip elementFromPoint, defers uploading until progress, stops on 15s 0% or missing image, and verifies right album', () => {
+  const entries = getAndroidProjectZipEntries();
+  const browserEntry = entries.find((e) => e.path.endsWith('/BrowserActivity.kt'));
+  assert.ok(browserEntry, 'BrowserActivity.kt must exist');
+  const browser = browserEntry.content;
+
+  // 1) Forbid close/reset ("إغلاق" / "إعادة تعيين") in both upload monitor and smart cursor prelude
+  assert.match(browser, /window\.__ofoqIsForbiddenCloseOrReset = function\(el\)/);
+  assert.match(browser, /function isForbiddenUploadControl\(el\)/);
+  assert.match(browser, /إغلاق\|اغلاق\|إعادة\\s\*تعيين\|اعادة\\s\*تعيين/);
+  assert.match(browser, /\.upload-box-heading/);
+
+  // 2 & 3) Locate submit button from #anywhere-upload DOM (never #top-bar menu) and scroll into full viewport after preview + album
+  assert.match(browser, /function findSubmitUploadButton\(\)/);
+  assert.match(browser, /function hasQueuedUploadPreviewVisible\(\)/);
+  assert.match(browser, /function isButtonFullyVisibleInViewport\(el\)/);
+  assert.match(browser, /function scrollUploadButtonIntoFullView\(button, pass, onReady\)/);
+  assert.match(browser, /#anywhere-upload-submit button\[data-action="upload"\]/);
+  assert.match(browser, /isInsideHeaderOrMenu\(el\) \|\| isForbiddenUploadControl\(el\)/);
+
+  // 4) Arrow-tip elementFromPoint verification before native OS tap
+  assert.match(browser, /window\.__ofoqConfirmArrowTipTarget = function\(reqId, nx, ny\)/);
+  assert.match(browser, /window\.__ofoqConfirmArrowTipTarget \? window\.__ofoqConfirmArrowTipTarget\('/);
+  assert.match(browser, /if \(cleanHit == "OK"\) \{\s*val tapped = dispatchWebViewTapAtNormalized\(safeNx, safeNy\)/);
+  assert.match(browser, /window\.__ofoqCursorTapElement\(button, 'نقر · رفع', doClickUpload, \{ noFallbackClick: true \}\)/);
+
+  // 5) Defer "جاري الرفع" until real progress, stop on 15s 0% stall or disappeared queued image
+  assert.match(browser, /var uploadTrulyStarted = \(percent > 0\) \|\| activeText \|\| \(newLinks\.length > 0\) \|\| uploadCompleteVisible;/);
+  assert.match(browser, /function isUploadActuallyInProgressText\(txt\)/);
+  assert.match(browser, /function getUploadProgressBarPercent\(\)/);
+  assert.match(browser, /if \(now - state\.zeroProgressSince >= 15000\)/);
+  assert.match(browser, /!hasQueuedUploadPreviewVisible\(\) && selectedFileCount\(\) === 0/);
+  assert.match(browser, /"failed" -> \{[\s\S]*?stopAllAiAutoAndSmartBrainAutomations/);
+
+  // 6) Confirm uploaded images inside the right album before completed
+  assert.match(browser, /function isOnRightAlbumForVerify\(\)/);
+  assert.match(browser, /function verifyNewLinksInsideAlbumListing\(albumLinks, newLinks\)/);
+  assert.match(browser, /var imagesVerifiedInRightAlbum = rightAlbumOk && !uploadModalOpen && enoughAlbumListingLinks &&\s*verifyNewLinksInsideAlbumListing\(albumListingLinks, newLinks\) && !errorText;/);
+});
